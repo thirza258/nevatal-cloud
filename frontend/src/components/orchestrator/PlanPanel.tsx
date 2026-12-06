@@ -279,8 +279,8 @@ export const TaskDagList: React.FC<{
   );
 };
 
-export const EstimatesGrid: React.FC<{ estimates: Record<string, unknown> }> = ({ estimates }) => {
-  const entries = Object.entries(estimates);
+export const EstimatesGrid: React.FC<{ estimates?: Record<string, unknown> | null }> = ({ estimates }) => {
+  const entries = Object.entries(estimates ?? {});
   if (entries.length === 0) return <div className="text-[11px] text-zinc-500 italic">No estimate.</div>;
   return (
     <div className="grid grid-cols-2 gap-1.5" data-testid="plan-estimates">

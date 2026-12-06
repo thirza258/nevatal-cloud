@@ -1,64 +1,142 @@
 import React from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  PauseCircle,
+  XCircle,
+  Activity,
+} from 'lucide-react';
 import { InstanceStatus } from '../../types';
 
-interface BadgeProps {
+export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+
+export interface BadgeProps {
+  children: React.ReactNode;
+  tone?: BadgeTone;
+  size?: 'sm' | 'md';
+  mono?: boolean;
+  className?: string;
+}
+
+const TONE_CLASSES: Record<BadgeTone, string> = {
+  neutral:
+    'bg-[var(--nc-bg-secondary)] text-[var(--nc-text-secondary)] border-[var(--nc-border)]',
+  info: 'bg-[var(--nc-info-bg)] text-[var(--nc-info)] border-[var(--nc-info-border)]',
+  success:
+    'bg-[var(--nc-success-bg)] text-[var(--nc-success)] border-[var(--nc-success-border)]',
+  warning:
+    'bg-[var(--nc-warning-bg)] text-[var(--nc-warning)] border-[var(--nc-warning-border)]',
+  danger: 'bg-[var(--nc-danger-bg)] text-[var(--nc-danger)] border-[var(--nc-danger-border)]',
+};
+
+export const Badge: React.FC<BadgeProps> = ({
+  children,
+  tone = 'neutral',
+  size = 'md',
+  mono = false,
+  className = '',
+}) => {
+  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[12px]';
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-[6px] border font-medium whitespace-nowrap ${
+        mono ? 'font-mono' : ''
+      } ${TONE_CLASSES[tone]} ${sizeClasses} ${className}`}
+    >
+      {children}
+    </span>
+  );
+};
+
+interface StatusBadgeProps {
   status: InstanceStatus | string;
   size?: 'sm' | 'md';
 }
 
-export const StatusBadge: React.FC<BadgeProps> = ({ status, size = 'md' }) => {
-  const normalized = status.toLowerCase();
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' }) => {
+  const normalized = (status || 'unknown').toLowerCase();
 
-  let bg = 'bg-zinc-800/60 text-zinc-300 border-zinc-700/60';
-  let dotColor = 'bg-zinc-400';
+  let tone: BadgeTone = 'neutral';
+  let Icon: React.ComponentType<{ className?: string }> | null = null;
+  let spin = false;
+  let dotColor = 'bg-[var(--nc-text-muted)]';
 
   switch (normalized) {
     case 'running':
     case 'online':
+    case 'healthy':
     case 'success':
     case 'completed':
     case 'active':
-      bg = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-      dotColor = 'bg-emerald-500';
+    case 'connected':
+    case 'resolved':
+      tone = 'success';
+      Icon = CheckCircle2;
+      dotColor = 'bg-[var(--nc-success)]';
       break;
     case 'provisioning':
     case 'starting':
     case 'restarting':
     case 'in_progress':
-      bg = 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-      dotColor = 'bg-blue-400';
+    case 'building':
+    case 'deploying':
+    case 'validating':
+      tone = 'info';
+      Icon = Loader2;
+      spin = true;
+      dotColor = 'bg-[var(--nc-info)]';
       break;
     case 'queued':
-      bg = 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-      dotColor = 'bg-amber-400';
-      break;
+    case 'pending':
+    case 'awaiting_approval':
+    case 'warning':
+    case 'degraded':
     case 'stopping':
     case 'deleting':
-      bg = 'bg-orange-500/10 text-orange-400 border-orange-500/20';
-      dotColor = 'bg-orange-400';
+      tone = 'warning';
+      Icon = normalized === 'warning' || normalized === 'degraded' ? AlertTriangle : Clock;
+      dotColor = 'bg-[var(--nc-warning)]';
       break;
     case 'stopped':
     case 'deleted':
-      bg = 'bg-zinc-900 text-zinc-400 border-zinc-800';
-      dotColor = 'bg-zinc-500';
+    case 'disconnected':
+    case 'cancelled':
+      tone = 'neutral';
+      Icon = PauseCircle;
+      dotColor = 'bg-[var(--nc-text-muted)]';
       break;
     case 'failed':
     case 'suspended':
     case 'failure':
     case 'offline':
-      bg = 'bg-rose-500/10 text-rose-400 border-rose-500/20';
-      dotColor = 'bg-rose-400';
+    case 'error':
+    case 'critical':
+    case 'rejected':
+    case 'expired':
+      tone = 'danger';
+      Icon = XCircle;
+      dotColor = 'bg-[var(--nc-danger)]';
       break;
+    default:
+      tone = 'neutral';
+      Icon = Activity;
   }
 
-  const sizeClasses = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs';
+  const label = normalized.replace(/_/g, ' ');
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 font-mono rounded-md border ${bg} ${sizeClasses}`}
-    >
-      <span className={`inline-block rounded-full w-1.5 h-1.5 ${dotColor}`} />
-      <span className="capitalize">{normalized.replace('_', ' ')}</span>
-    </span>
+    <Badge tone={tone} size={size} mono>
+      {Icon ? (
+        <Icon
+          className={`w-3 h-3 flex-shrink-0 ${spin ? 'animate-spin' : ''}`}
+          aria-hidden="true"
+        />
+      ) : (
+        <span className={`inline-block rounded-full w-1.5 h-1.5 ${dotColor}`} aria-hidden="true" />
+      )}
+      <span className="capitalize">{label}</span>
+    </Badge>
   );
 };

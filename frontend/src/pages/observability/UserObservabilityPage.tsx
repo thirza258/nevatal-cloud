@@ -42,12 +42,15 @@ import {
 import { StatsCard } from '../../components/ui/StatsCard';
 import { StatusBadge } from '../../components/ui/Badge';
 import { ProgressBar } from '../../components/ui/ProgressBar';
+import { ConfirmDialog, useToast } from '../../components/ui';
+import { MetricLineChart, type ChartPoint } from '../../components/observability/Charts';
 
 interface UserObservabilityPageProps {
   onNavigate?: (path: string, param?: string) => void;
 }
 
 export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ onNavigate }) => {
+  const { notify } = useToast();
   const [activeTab, setActiveTab] = useState<'overview' | 'servers' | 'metrics' | 'events' | 'alerts' | 'activity'>('overview');
   const [overview, setOverview] = useState<UserObservabilityOverview | null>(null);
   const [instances, setInstances] = useState<Instance[]>([]);
@@ -75,6 +78,8 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
   const [newRuleSeverity, setNewRuleSeverity] = useState<'warning' | 'error' | 'critical'>('warning');
   const [newRuleChannels, setNewRuleChannels] = useState<string[]>(['dashboard']);
   const [newRuleCreating, setNewRuleCreating] = useState<boolean>(false);
+  const [deleteRuleId, setDeleteRuleId] = useState<string | null>(null);
+  const [deletingRule, setDeletingRule] = useState<boolean>(false);
 
   const fetchOverviewData = useCallback(async () => {
     try {
@@ -171,14 +176,19 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
     }
   };
 
-  const handleDeleteRule = async (ruleId: string) => {
-    if (!confirm('Are you sure you want to delete this alert rule?')) return;
+  const handleDeleteRule = async () => {
+    if (!deleteRuleId) return;
+    setDeletingRule(true);
     try {
-      await deleteUserAlertRule(ruleId);
+      await deleteUserAlertRule(deleteRuleId);
       const al = await getUserAlerts();
       setAlertsData(al);
-    } catch (err) {
-      console.error('Failed to delete alert rule:', err);
+      notify({ tone: 'success', title: 'Alert rule deleted' });
+      setDeleteRuleId(null);
+    } catch (err: any) {
+      notify({ tone: 'error', title: 'Failed to delete alert rule', message: err?.message });
+    } finally {
+      setDeletingRule(false);
     }
   };
 
@@ -443,7 +453,6 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {instances.map((inst) => {
                   const isRunning = inst.status === 'running';
-                  const mockScore = isRunning ? 94 : 50;
                   return (
                     <div
                       key={inst.id}
@@ -455,12 +464,13 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
                         <StatusBadge status={inst.status} size="sm" />
                       </div>
                       <div className="mt-3 flex items-center justify-between text-xs">
-                        <span className="text-zinc-400 font-mono text-[11px]">vCPU: {inst.vcpus} | RAM: {inst.memory_mb} MB</span>
-                        {getHealthBadge(mockScore)}
+                        <span className="text-zinc-400 font-mono text-[11px] nc-tabular">
+                          {inst.vcpus} vCPU · {Math.round(inst.memory_mb / 1024)} GB RAM · {inst.disk_gb} GB
+                        </span>
                       </div>
                       <div className="mt-3 text-[11px] text-zinc-400 flex items-center justify-between border-t border-zinc-800/80 pt-2.5">
-                        <span>Guest Agent: {isRunning ? 'Connected' : 'Offline'}</span>
-                        <span className="text-emerald-400 hover:underline">Telemetry &rarr;</span>
+                        <span>Guest Agent: {isRunning ? 'Active' : 'Stopped'}</span>
+                        <span className="text-[var(--nc-primary)] hover:underline">Inspect Telemetry &rarr;</span>
                       </div>
                     </div>
                   );
@@ -580,7 +590,6 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
                 <tbody className="divide-y divide-zinc-800/60">
                   {instances.map((inst) => {
                     const isRunning = inst.status === 'running';
-                    const score = isRunning ? 92 : 45;
                     return (
                       <tr key={inst.id} className="hover:bg-zinc-900/40 transition">
                         <td className="px-4 py-3">
@@ -590,10 +599,10 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
                         <td className="px-4 py-3">
                           <StatusBadge status={inst.status} size="sm" />
                         </td>
-                        <td className="px-4 py-3">
-                          {getHealthBadge(score)}
+                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">
+                          Click Inspect for live score
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-300">
+                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-300 nc-tabular">
                           {inst.vcpus} vCPU &bull; {(inst.memory_mb / 1024).toFixed(1)} GB RAM &bull; {inst.disk_gb} GB
                         </td>
                         <td className="px-4 py-3">
@@ -601,19 +610,16 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
                             isRunning ? 'bg-emerald-500/10 text-emerald-400' : 'bg-zinc-800 text-zinc-400'
                           }`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${isRunning ? 'bg-emerald-400' : 'bg-zinc-500'}`} />
-                            {isRunning ? 'Connected' : 'Offline'}
+                            {isRunning ? 'Active' : 'Stopped'}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3 text-zinc-400 font-mono text-[11px]">
-                            <span>CPU: {isRunning ? '18%' : '0%'}</span>
-                            <span>RAM: {isRunning ? '42%' : '0%'}</span>
-                          </div>
+                        <td className="px-4 py-3 font-mono text-[11px] text-zinc-400">
+                          {inst.private_ip || 'Pending DHCP'}
                         </td>
                         <td className="px-4 py-3 text-right">
                           <button
                             onClick={() => openVMModal(inst.id)}
-                            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700"
+                            className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium border border-zinc-700 cursor-pointer"
                           >
                             Inspect Telemetry
                           </button>
@@ -661,81 +667,31 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-white uppercase font-mono">CPU Utilization Trend</span>
-                <span className="text-xs font-mono text-emerald-400">Avg: 22.4%</span>
-              </div>
-              <div className="h-40 flex items-end gap-1.5 pt-4 pb-2 border-b border-zinc-800/80">
-                {[15, 18, 22, 25, 30, 28, 24, 21, 19, 23, 27, 24, 20, 22, 26, 25, 23, 21, 24, 22].map((val, idx) => (
-                  <div key={idx} className="flex-1 bg-emerald-500/20 hover:bg-emerald-500/40 rounded-t transition flex flex-col justify-end" style={{ height: `${val * 3}px` }}>
-                    <div className="w-full bg-emerald-500 rounded-t" style={{ height: '3px' }} />
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between text-[10px] font-mono text-zinc-400 mt-2">
-                <span>{timeRange} ago</span>
-                <span>Current: 22%</span>
-                <span>Now</span>
-              </div>
-            </div>
-
-            <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-white uppercase font-mono">Memory Allocation Trend</span>
-                <span className="text-xs font-mono text-blue-400">Avg: 48.1%</span>
-              </div>
-              <div className="h-40 flex items-end gap-1.5 pt-4 pb-2 border-b border-zinc-800/80">
-                {[45, 46, 47, 48, 48, 49, 48, 47, 48, 49, 50, 48, 47, 48, 48, 49, 48, 47, 48, 48].map((val, idx) => (
-                  <div key={idx} className="flex-1 bg-blue-500/20 hover:bg-blue-500/40 rounded-t transition flex flex-col justify-end" style={{ height: `${val * 2}px` }}>
-                    <div className="w-full bg-blue-500 rounded-t" style={{ height: '3px' }} />
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between text-[10px] font-mono text-zinc-400 mt-2">
-                <span>{timeRange} ago</span>
-                <span>Current: 48%</span>
-                <span>Now</span>
-              </div>
-            </div>
-
-            <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-white uppercase font-mono">Disk I/O Throughput</span>
-                <span className="text-xs font-mono text-amber-400">Read: 4.2 MB/s | Write: 1.8 MB/s</span>
-              </div>
-              <div className="h-40 flex items-end gap-1.5 pt-4 pb-2 border-b border-zinc-800/80">
-                {[12, 18, 45, 30, 22, 14, 10, 18, 55, 38, 20, 15, 12, 19, 28, 42, 15, 12, 18, 22].map((val, idx) => (
-                  <div key={idx} className="flex-1 bg-amber-500/20 hover:bg-amber-500/40 rounded-t transition flex flex-col justify-end" style={{ height: `${val * 2}px` }}>
-                    <div className="w-full bg-amber-500 rounded-t" style={{ height: '3px' }} />
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between text-[10px] font-mono text-zinc-400 mt-2">
-                <span>{timeRange} ago</span>
-                <span>Peak: 55 MB/s</span>
-                <span>Now</span>
-              </div>
-            </div>
-
-            <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-5">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-white uppercase font-mono">Network Bandwidth</span>
-                <span className="text-xs font-mono text-indigo-400">Rx: 14.8 Mbps | Tx: 8.2 Mbps</span>
-              </div>
-              <div className="h-40 flex items-end gap-1.5 pt-4 pb-2 border-b border-zinc-800/80">
-                {[8, 12, 15, 22, 35, 48, 30, 25, 20, 18, 24, 29, 32, 28, 20, 18, 22, 25, 24, 23].map((val, idx) => (
-                  <div key={idx} className="flex-1 bg-indigo-500/20 hover:bg-indigo-500/40 rounded-t transition flex flex-col justify-end" style={{ height: `${val * 2}px` }}>
-                    <div className="w-full bg-indigo-500 rounded-t" style={{ height: '3px' }} />
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between text-[10px] font-mono text-zinc-400 mt-2">
-                <span>{timeRange} ago</span>
-                <span>Peak: 48 Mbps</span>
-                <span>Now</span>
-              </div>
-            </div>
+            {([
+              { title: 'CPU Utilization', match: 'cpu', unit: '%', color: 'var(--nc-success)' },
+              { title: 'Memory Utilization', match: 'memory', unit: '%', color: 'var(--nc-primary)' },
+              { title: 'Disk Utilization', match: 'disk', unit: '%', color: 'var(--nc-warning)' },
+              { title: 'Network Throughput', match: 'network', unit: 'Mbps', color: 'var(--nc-info)' },
+            ] as const).map((series) => {
+              const pts: ChartPoint[] = (Array.isArray(metrics) ? metrics : [])
+                .filter((m) => m.metric_name.toLowerCase().includes(series.match))
+                .slice(-24)
+                .map((m) => ({
+                  label: new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                  value: m.value,
+                  timestamp: new Date(m.timestamp).toLocaleString(),
+                }));
+              return (
+                <MetricLineChart
+                  key={series.title}
+                  title={series.title}
+                  unit={series.unit}
+                  data={pts}
+                  color={series.color}
+                  emptyMessage={`No ${series.title.toLowerCase()} samples recorded in the last ${timeRange}.`}
+                />
+              );
+            })}
           </div>
         </div>
       )}
@@ -908,8 +864,8 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
-                          onClick={() => handleDeleteRule(rule.id)}
-                          className="p-1 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 rounded transition"
+                          onClick={() => setDeleteRuleId(rule.id)}
+                          className="p-1 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 rounded transition cursor-pointer"
                           title="Delete Rule"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1218,6 +1174,15 @@ export const UserObservabilityPage: React.FC<UserObservabilityPageProps> = ({ on
           </div>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={deleteRuleId !== null}
+        onClose={() => setDeleteRuleId(null)}
+        onConfirm={handleDeleteRule}
+        title="Delete Alert Rule"
+        description="Remove this threshold rule? Active notifications from this rule will stop."
+        confirmLabel="Delete Rule"
+        loading={deletingRule}
+      />
     </div>
   );
 };

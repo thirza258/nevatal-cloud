@@ -1,9 +1,10 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Button } from '../ui/Button';
 
 const Spinner: React.FC = () => (
-  <div className="flex items-center gap-2 text-xs font-mono text-zinc-500">
-    <span className="w-3.5 h-3.5 rounded-full border-2 border-zinc-700 border-t-zinc-300 animate-spin" />
+  <div className="flex items-center gap-2 text-[12px] font-mono text-[var(--nc-text-muted)]">
+    <span className="w-3.5 h-3.5 rounded-full border-2 border-[var(--nc-border)] border-t-[var(--nc-primary)] animate-spin" />
     <span>Loading…</span>
   </div>
 );
@@ -17,7 +18,7 @@ export const PageFallback: React.FC = () => (
 
 /** Suspense fallback for full-screen public routes (login, register, docs, legal). */
 export const FullPageFallback: React.FC = () => (
-  <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
+  <div className="min-h-screen bg-[var(--nc-bg-app)] flex items-center justify-center">
     <Spinner />
   </div>
 );
@@ -34,12 +35,10 @@ interface RouteErrorBoundaryState {
   error: Error | null;
 }
 
-/**
- * Catches render errors and failed lazy-chunk loads (e.g. a tab left open across a deploy, whose
- * hashed chunks no longer exist) so they don't blank the whole app. Key it by route to reset on
- * navigation.
- */
-export class RouteErrorBoundary extends React.Component<RouteErrorBoundaryProps, RouteErrorBoundaryState> {
+export class RouteErrorBoundary extends React.Component<
+  RouteErrorBoundaryProps,
+  RouteErrorBoundaryState
+> {
   state: RouteErrorBoundaryState = { error: null };
 
   static getDerivedStateFromError(error: Error): RouteErrorBoundaryState {
@@ -57,29 +56,33 @@ export class RouteErrorBoundary extends React.Component<RouteErrorBoundaryProps,
     const chunkFailure = CHUNK_ERROR_RE.test(error.message || '');
     const content = (
       <div className="max-w-md mx-auto text-center space-y-3 py-16 px-4">
-        <AlertTriangle className="w-6 h-6 text-amber-400 mx-auto" />
-        <h3 className="text-sm font-semibold text-white">
+        <AlertTriangle className="w-6 h-6 text-[var(--nc-warning)] mx-auto" />
+        <h3 className="text-[15px] font-semibold text-[var(--nc-text-primary)]">
           {chunkFailure ? 'This page could not be loaded' : 'Something went wrong on this page'}
         </h3>
-        <p className="text-xs text-zinc-400 leading-relaxed">
+        <p className="text-[13px] text-[var(--nc-text-secondary)] leading-relaxed">
           {chunkFailure
-            ? 'Nevatal Cloud was probably updated since this tab was opened. Reload to fetch the latest version.'
-            : 'An unexpected error occurred while rendering. Reloading usually helps.'}
+            ? 'Nevatal Cloud was updated since this tab was opened. Reload to fetch the latest version.'
+            : 'An unexpected error occurred while rendering. Reloading usually resolves it.'}
         </p>
-        <p className="text-[11px] font-mono text-zinc-500 break-words">{error.message}</p>
-        <button
-          type="button"
+        <p className="text-[11px] font-mono text-[var(--nc-text-muted)] break-words">
+          {error.message}
+        </p>
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white text-zinc-950 text-xs font-medium hover:bg-zinc-200 transition-colors"
+          leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Reload</span>
-        </button>
+          Reload
+        </Button>
       </div>
     );
 
     return this.props.fullScreen ? (
-      <div className="min-h-screen bg-zinc-950 flex items-center justify-center">{content}</div>
+      <div className="min-h-screen bg-[var(--nc-bg-app)] flex items-center justify-center">
+        {content}
+      </div>
     ) : (
       content
     );

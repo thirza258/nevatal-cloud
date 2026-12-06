@@ -13,7 +13,7 @@ export const DemoBadge: React.FC<DemoBadgeProps> = ({ compactOnMobile = false, c
   const { config } = useSystemConfig();
   if (!config.demo_mode) return null;
 
-  const label = config.proxmox_mock ? 'Demo environment · simulated hypervisor' : 'Demo environment';
+  const label = config.proxmox_mock ? 'Demo · simulated hypervisor' : 'Demo environment';
 
   return (
     <span
@@ -22,9 +22,9 @@ export const DemoBadge: React.FC<DemoBadgeProps> = ({ compactOnMobile = false, c
           ? 'This deployment runs in demo mode against a simulated Proxmox hypervisor. Data may be reset.'
           : 'This deployment runs in demo mode. Data may be reset.'
       }
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-amber-500/20 bg-amber-500/10 text-[10px] font-mono text-amber-400 whitespace-nowrap select-none ${className}`}
+      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] border border-[var(--nc-warning-border)] bg-[var(--nc-warning-bg)] text-[11px] font-mono text-[var(--nc-warning)] whitespace-nowrap select-none ${className}`}
     >
-      <FlaskConical className="w-3 h-3 flex-shrink-0" />
+      <FlaskConical className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
       {compactOnMobile ? (
         <>
           <span className="sm:hidden">Demo</span>

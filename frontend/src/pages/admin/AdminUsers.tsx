@@ -1,78 +1,133 @@
-import React, { useState, useEffect } from 'react';
-import { User, QuotaUsage } from '../../types';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshCw, Shield, Users } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
-import { Modal } from '../../components/ui/Modal';
-import { Users, Search, Edit3, ShieldAlert, ShieldCheck, Check } from 'lucide-react';
+import type { QuotaUsage, User } from '../../types';
+import {
+  AlertBanner,
+  Badge,
+  Button,
+  ConfirmDialog,
+  DataTable,
+  type DataTableColumn,
+  Dialog,
+  Input,
+  PageHeader,
+  Select,
+  StatusBadge,
+  useToast,
+} from '../..//components/ui';
 
 interface UserWithUsage extends User {
   usage?: QuotaUsage;
 }
 
 export const AdminUsers: React.FC = () => {
+  const { notify } = useToast();
   const [users, setUsers] = useState<UserWithUsage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
 
-  // Edit Quotas modal
+  // Detail drawer/modal
+  const [detailUser, setDetailUser] = useState<UserWithUsage | null>(null);
+
+  // Suspend / Activate confirmation
+  const [statusTarget, setStatusTarget] = useState<UserWithUsage | null>(null);
+  const [togglingStatus, setTogglingStatus] = useState(false);
+
+  // Quota management modal
   const [editingUser, setEditingUser] = useState<UserWithUsage | null>(null);
   const [quotaVCPUs, setQuotaVCPUs] = useState(4);
   const [quotaMemoryMB, setQuotaMemoryMB] = useState(8192);
   const [quotaStorageGB, setQuotaStorageGB] = useState(100);
   const [quotaInstances, setQuotaInstances] = useState(3);
+  const [quotaError, setQuotaError] = useState<string | null>(null);
   const [savingQuota, setSavingQuota] = useState(false);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       const data = await apiRequest<UserWithUsage[]>('/admin/users');
-      setUsers(data || []);
-    } catch (err) {
-      console.error('Failed to load users:', err);
+      setUsers(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load user directory.');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchUsers();
   }, []);
 
-  const handleToggleStatus = async (user: User) => {
-    const newStatus = user.status === 'active' ? 'suspended' : 'active';
-    const actionLabel = newStatus === 'suspended' ? 'suspend' : 'activate';
+  useEffect(() => {
+    void fetchUsers();
+  }, [fetchUsers]);
 
-    if (!confirm(`Are you sure you want to ${actionLabel} account ${user.email}?`)) {
-      return;
-    }
-
+  const handleConfirmToggleStatus = async () => {
+    if (!statusTarget) return;
+    const nextStatus = statusTarget.status === 'active' ? 'suspended' : 'active';
+    setTogglingStatus(true);
     try {
-      await apiRequest(`/admin/users/${user.id}`, {
+      await apiRequest(`/admin/users/${statusTarget.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({ status: nextStatus }),
       });
+      notify({
+        tone: 'success',
+        title: `Account ${nextStatus}`,
+        message: `${statusTarget.email} is now ${nextStatus}.`,
+      });
+      setStatusTarget(null);
       await fetchUsers();
     } catch (err: any) {
-      alert(err.message || 'Failed to update user status');
+      notify({
+        tone: 'error',
+        title: 'Status update failed',
+        message: err?.message || 'Unable to update user status.',
+      });
+    } finally {
+      setTogglingStatus(false);
     }
   };
 
-  const openQuotaModal = (user: UserWithUsage) => {
-    setEditingUser(user);
-    if (user.usage) {
-      setQuotaVCPUs(user.usage.max_vcpus);
-      setQuotaMemoryMB(user.usage.max_memory_mb);
-      setQuotaStorageGB(user.usage.max_storage_gb);
-      setQuotaInstances(user.usage.max_instances);
-    } else {
-      setQuotaVCPUs(4);
-      setQuotaMemoryMB(8192);
-      setQuotaStorageGB(100);
-      setQuotaInstances(3);
-    }
+  const openQuotaModal = (u: UserWithUsage) => {
+    setQuotaError(null);
+    setEditingUser(u);
+    setQuotaVCPUs(u.usage?.max_vcpus ?? 4);
+    setQuotaMemoryMB(u.usage?.max_memory_mb ?? 8192);
+    setQuotaStorageGB(u.usage?.max_storage_gb ?? 100);
+    setQuotaInstances(u.usage?.max_instances ?? 3);
   };
 
-  const handleSaveQuotas = async () => {
-    if (!editingUser) return;
+  const validationError = useMemo(() => {
+    if (quotaVCPUs < 0 || !Number.isFinite(quotaVCPUs)) return 'Maximum vCPUs must be 0 or greater.';
+    if (quotaMemoryMB < 0 || !Number.isFinite(quotaMemoryMB))
+      return 'Maximum memory must be 0 or greater.';
+    if (quotaStorageGB < 0 || !Number.isFinite(quotaStorageGB))
+      return 'Maximum storage must be 0 or greater.';
+    if (quotaInstances < 0 || !Number.isFinite(quotaInstances))
+      return 'Maximum instance count must be 0 or greater.';
+    return null;
+  }, [quotaVCPUs, quotaMemoryMB, quotaStorageGB, quotaInstances]);
+
+  const belowUsageWarnings = useMemo(() => {
+    if (!editingUser?.usage) return [];
+    const u = editingUser.usage;
+    const w: string[] = [];
+    if (quotaVCPUs < u.used_vcpus)
+      w.push(`vCPU limit (${quotaVCPUs}) is below current usage (${u.used_vcpus})`);
+    if (quotaMemoryMB < u.used_memory_mb)
+      w.push(`RAM limit (${quotaMemoryMB} MB) is below current usage (${u.used_memory_mb} MB)`);
+    if (quotaStorageGB < u.used_storage_gb)
+      w.push(`Storage limit (${quotaStorageGB} GB) is below current usage (${u.used_storage_gb} GB)`);
+    if (quotaInstances < u.used_instances)
+      w.push(`VM limit (${quotaInstances}) is below current usage (${u.used_instances})`);
+    return w;
+  }, [editingUser, quotaVCPUs, quotaMemoryMB, quotaStorageGB, quotaInstances]);
+
+  const handleSaveQuotas = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser || validationError) return;
     setSavingQuota(true);
+    setQuotaError(null);
     try {
       await apiRequest(`/admin/users/${editingUser.id}/quotas`, {
         method: 'PUT',
@@ -83,205 +138,386 @@ export const AdminUsers: React.FC = () => {
           max_instances: quotaInstances,
         }),
       });
+      notify({
+        tone: 'success',
+        title: 'Quotas updated',
+        message: `Updated limits for ${editingUser.email}.`,
+      });
       setEditingUser(null);
       await fetchUsers();
     } catch (err: any) {
-      alert(err.message || 'Failed to update quotas');
+      setQuotaError(err?.message || 'Failed to update user quotas.');
     } finally {
       setSavingQuota(false);
     }
   };
 
-  const filtered = users.filter(
-    (u) =>
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
-      u.display_name.toLowerCase().includes(search.toLowerCase())
+  const filtered = useMemo(
+    () => users.filter((u) => (statusFilter === 'all' ? true : u.status === statusFilter)),
+    [users, statusFilter]
   );
+
+  const columns: DataTableColumn<UserWithUsage>[] = [
+    {
+      key: 'user',
+      header: 'User',
+      sortable: true,
+      sortValue: (u) => u.display_name || u.email,
+      render: (u) => (
+        <div>
+          <div className="font-semibold text-[var(--nc-text-primary)]">{u.display_name}</div>
+          <div className="text-[11px] font-mono text-[var(--nc-text-muted)]">{u.email}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      sortable: true,
+      sortValue: (u) => u.role,
+      render: (u) => (
+        <Badge tone={u.role === 'admin' ? 'warning' : 'info'} size="sm" mono>
+          {u.role === 'admin' && <Shield className="w-3 h-3" />}
+          <span className="uppercase">{u.role}</span>
+        </Badge>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortable: true,
+      sortValue: (u) => u.status,
+      render: (u) => <StatusBadge status={u.status} size="sm" />,
+    },
+    {
+      key: 'instances',
+      header: 'Instances',
+      align: 'right',
+      sortable: true,
+      sortValue: (u) => u.usage?.used_instances ?? 0,
+      render: (u) => (
+        <span className="font-mono text-[12px] nc-tabular">
+          {u.usage?.used_instances ?? 0} / {u.usage?.max_instances ?? '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'vcpu',
+      header: 'vCPU Usage',
+      align: 'right',
+      sortable: true,
+      sortValue: (u) => u.usage?.used_vcpus ?? 0,
+      render: (u) => (
+        <span className="font-mono text-[12px] nc-tabular">
+          {u.usage?.used_vcpus ?? 0} / {u.usage?.max_vcpus ?? 4}
+        </span>
+      ),
+    },
+    {
+      key: 'ram',
+      header: 'Memory Usage',
+      align: 'right',
+      sortable: true,
+      sortValue: (u) => u.usage?.used_memory_mb ?? 0,
+      render: (u) => (
+        <span className="font-mono text-[12px] nc-tabular">
+          {Math.round((u.usage?.used_memory_mb ?? 0) / 1024)} /{' '}
+          {Math.round((u.usage?.max_memory_mb ?? 8192) / 1024)} GB
+        </span>
+      ),
+    },
+    {
+      key: 'storage',
+      header: 'Storage Usage',
+      align: 'right',
+      sortable: true,
+      sortValue: (u) => u.usage?.used_storage_gb ?? 0,
+      render: (u) => (
+        <span className="font-mono text-[12px] nc-tabular">
+          {u.usage?.used_storage_gb ?? 0} / {u.usage?.max_storage_gb ?? 100} GB
+        </span>
+      ),
+    },
+    {
+      key: 'created_at',
+      header: 'Created',
+      sortable: true,
+      sortValue: (u) => (u.created_at ? new Date(u.created_at).getTime() : 0),
+      render: (u) => (
+        <span className="text-[12px] text-[var(--nc-text-secondary)] nc-tabular whitespace-nowrap">
+          {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right',
+      render: (u) => (
+        <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+          <Button variant="secondary" size="xs" onClick={() => openQuotaModal(u)}>
+            Quotas
+          </Button>
+          {u.role !== 'admin' && (
+            <Button
+              variant={u.status === 'active' ? 'tertiary' : 'primary'}
+              size="xs"
+              onClick={() => setStatusTarget(u)}
+            >
+              {u.status === 'active' ? 'Suspend' : 'Restore'}
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">User Directory</h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Customer account control, resource limit governance, and access suspension
-          </p>
-        </div>
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="text"
-            placeholder="Search users by name or email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-      </div>
+      <PageHeader
+        title="Users & Quotas"
+        description="Tenant directory, resource quota governance, and account status controls"
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void fetchUsers()}
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        {loading ? (
-          <div className="p-12 text-center text-slate-400 text-xs">Loading accounts...</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-xs">No users found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/60 text-slate-400 font-medium uppercase tracking-wider">
-                  <th className="py-3.5 px-4">User</th>
-                  <th className="py-3.5 px-4">Role</th>
-                  <th className="py-3.5 px-4">Account Status</th>
-                  <th className="py-3.5 px-4">vCPU Quota</th>
-                  <th className="py-3.5 px-4">RAM Quota</th>
-                  <th className="py-3.5 px-4">Storage Quota</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono">
-                {filtered.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-800/30 transition">
-                    <td className="py-3.5 px-4 font-sans">
-                      <div className="font-semibold text-white">{u.display_name}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          u.role === 'admin'
-                            ? 'bg-amber-950/80 text-amber-300 border border-amber-800/80'
-                            : 'bg-blue-950/80 text-blue-300 border border-blue-800/80'
-                        }`}
-                      >
-                        {u.role}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold capitalize ${
-                          u.status === 'active'
-                            ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800/80'
-                            : 'bg-rose-950/80 text-rose-300 border border-rose-800/80'
-                        }`}
-                      >
-                        {u.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-300">
-                      {u.usage?.used_vcpus || 0} / {u.usage?.max_vcpus || 4} Cores
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-300">
-                      {Math.round((u.usage?.used_memory_mb || 0) / 1024)} /{' '}
-                      {Math.round((u.usage?.max_memory_mb || 8192) / 1024)} GB
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-300">
-                      {u.usage?.used_storage_gb || 0} / {u.usage?.max_storage_gb || 100} GB
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          onClick={() => openQuotaModal(u)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 text-xs font-sans transition"
-                        >
-                          Edit Quotas
-                        </button>
-                        {u.role !== 'admin' && (
-                          <button
-                            onClick={() => handleToggleStatus(u)}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-sans transition ${
-                              u.status === 'active'
-                                ? 'bg-rose-950/50 text-rose-300 hover:bg-rose-900 border border-rose-800/60'
-                                : 'bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900 border border-emerald-800/60'
-                            }`}
-                          >
-                            {u.status === 'active' ? 'Suspend' : 'Activate'}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <DataTable
+        data={filtered}
+        columns={columns}
+        rowKey={(u) => u.id}
+        loading={loading}
+        error={error}
+        onRetry={() => void fetchUsers()}
+        onRowClick={(u) => setDetailUser(u)}
+        searchable
+        searchPlaceholder="Search by name or email..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchFilter={(u, q) =>
+          u.email.toLowerCase().includes(q) || u.display_name.toLowerCase().includes(q)
+        }
+        toolbarRight={
+          <div className="w-40">
+            <Select
+              aria-label="Filter by account status"
+              selectSize="compact"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              options={[
+                { value: 'all', label: 'All Statuses' },
+                { value: 'active', label: 'Active' },
+                { value: 'suspended', label: 'Suspended' },
+              ]}
+            />
+          </div>
+        }
+        pageSize={12}
+        emptyIcon={<Users className="w-8 h-8" />}
+        emptyTitle="No users found"
+        emptyDescription="No tenant accounts match your current search or filter."
+      />
+
+      {/* User Detail Dialog */}
+      <Dialog
+        isOpen={detailUser !== null}
+        onClose={() => setDetailUser(null)}
+        title={detailUser?.display_name || 'User Details'}
+        description={detailUser?.email}
+        maxWidth="md"
+      >
+        {detailUser && (
+          <div className="space-y-4 text-[13px]">
+            <dl className="divide-y divide-[var(--nc-border-subtle)] border border-[var(--nc-border)] rounded-[8px] px-4 bg-[var(--nc-bg-secondary)]">
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-[var(--nc-text-secondary)]">Account ID</dt>
+                <dd className="font-mono text-[12px]">{detailUser.id}</dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-[var(--nc-text-secondary)]">Role</dt>
+                <dd className="uppercase font-mono">{detailUser.role}</dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-[var(--nc-text-secondary)]">Status</dt>
+                <dd>
+                  <StatusBadge status={detailUser.status} size="sm" />
+                </dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-[var(--nc-text-secondary)]">Instances</dt>
+                <dd className="font-mono nc-tabular">
+                  {detailUser.usage?.used_instances ?? 0} / {detailUser.usage?.max_instances ?? '—'}
+                </dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-[var(--nc-text-secondary)]">vCPU Allocation</dt>
+                <dd className="font-mono nc-tabular">
+                  {detailUser.usage?.used_vcpus ?? 0} / {detailUser.usage?.max_vcpus ?? '—'} Cores
+                </dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-[var(--nc-text-secondary)]">Memory Allocation</dt>
+                <dd className="font-mono nc-tabular">
+                  {detailUser.usage?.used_memory_mb ?? 0} / {detailUser.usage?.max_memory_mb ?? '—'} MB
+                </dd>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <dt className="text-[var(--nc-text-secondary)]">Storage Allocation</dt>
+                <dd className="font-mono nc-tabular">
+                  {detailUser.usage?.used_storage_gb ?? 0} / {detailUser.usage?.max_storage_gb ?? '—'} GB
+                </dd>
+              </div>
+            </dl>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const u = detailUser;
+                  setDetailUser(null);
+                  openQuotaModal(u);
+                }}
+              >
+                Manage Quotas
+              </Button>
+            </div>
           </div>
         )}
-      </div>
+      </Dialog>
 
-      {/* Edit Quotas Modal */}
-      <Modal
+      {/* Quota Management Dialog (PRD 9.2) */}
+      <Dialog
         isOpen={editingUser !== null}
         onClose={() => setEditingUser(null)}
-        title="Modify Account Quotas"
-        description={`Configure resource limits for ${editingUser?.email}`}
+        title="Configure Account Quotas"
+        description={
+          editingUser ? `Resource limits for ${editingUser.display_name} (${editingUser.email})` : ''
+        }
+        maxWidth="lg"
       >
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Max vCPUs</label>
-              <input
-                type="number"
-                min="1"
-                max="64"
-                value={quotaVCPUs}
-                onChange={(e) => setQuotaVCPUs(parseInt(e.target.value) || 1)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-              />
+        <form onSubmit={handleSaveQuotas} className="space-y-4">
+          {quotaError && <AlertBanner tone="error">{quotaError}</AlertBanner>}
+          {validationError && <AlertBanner tone="error">{validationError}</AlertBanner>}
+
+          {editingUser?.usage && (
+            <div className="p-3.5 rounded-[8px] bg-[var(--nc-bg-secondary)] border border-[var(--nc-border-subtle)] text-[12px] grid grid-cols-2 sm:grid-cols-4 gap-3 nc-tabular">
+              <div>
+                <span className="text-[var(--nc-text-muted)] block">Used vCPU</span>
+                <span className="font-mono font-semibold text-[var(--nc-text-primary)]">
+                  {editingUser.usage.used_vcpus} / {editingUser.usage.max_vcpus}
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--nc-text-muted)] block">Used RAM</span>
+                <span className="font-mono font-semibold text-[var(--nc-text-primary)]">
+                  {editingUser.usage.used_memory_mb} / {editingUser.usage.max_memory_mb} MB
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--nc-text-muted)] block">Used Storage</span>
+                <span className="font-mono font-semibold text-[var(--nc-text-primary)]">
+                  {editingUser.usage.used_storage_gb} / {editingUser.usage.max_storage_gb} GB
+                </span>
+              </div>
+              <div>
+                <span className="text-[var(--nc-text-muted)] block">Used VMs</span>
+                <span className="font-mono font-semibold text-[var(--nc-text-primary)]">
+                  {editingUser.usage.used_instances} / {editingUser.usage.max_instances}
+                </span>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Max Memory (MB)</label>
-              <input
-                type="number"
-                min="512"
-                step="512"
-                value={quotaMemoryMB}
-                onChange={(e) => setQuotaMemoryMB(parseInt(e.target.value) || 512)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-              />
-              <span className="text-[10px] text-slate-500 mt-1 block">
-                ≈ {Math.round(quotaMemoryMB / 1024)} GB
-              </span>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Max Storage (GB)</label>
-              <input
-                type="number"
-                min="10"
-                step="10"
-                value={quotaStorageGB}
-                onChange={(e) => setQuotaStorageGB(parseInt(e.target.value) || 10)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Max Instances</label>
-              <input
-                type="number"
-                min="1"
-                max="50"
-                value={quotaInstances}
-                onChange={(e) => setQuotaInstances(parseInt(e.target.value) || 1)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-              />
-            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Maximum vCPU"
+              type="number"
+              min={0}
+              max={128}
+              monospace
+              required
+              value={quotaVCPUs}
+              onChange={(e) => setQuotaVCPUs(Number(e.target.value))}
+            />
+            <Input
+              label="Maximum RAM (MB)"
+              type="number"
+              min={0}
+              step={512}
+              monospace
+              required
+              value={quotaMemoryMB}
+              onChange={(e) => setQuotaMemoryMB(Number(e.target.value))}
+              helperText={`≈ ${(quotaMemoryMB / 1024).toFixed(1)} GB`}
+            />
+            <Input
+              label="Maximum Storage (GB)"
+              type="number"
+              min={0}
+              step={10}
+              monospace
+              required
+              value={quotaStorageGB}
+              onChange={(e) => setQuotaStorageGB(Number(e.target.value))}
+            />
+            <Input
+              label="Maximum VM Count"
+              type="number"
+              min={0}
+              max={100}
+              monospace
+              required
+              value={quotaInstances}
+              onChange={(e) => setQuotaInstances(Number(e.target.value))}
+            />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
-            <button
-              onClick={() => setEditingUser(null)}
-              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold"
-            >
+          {belowUsageWarnings.length > 0 && (
+            <AlertBanner tone="warning" title="Limits below current consumption">
+              {belowUsageWarnings.join('. ')}. Existing workloads will remain running, but new
+              provisioning will be blocked until consumption falls below the new limit.
+            </AlertBanner>
+          )}
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--nc-border-subtle)]">
+            <Button variant="secondary" size="sm" onClick={() => setEditingUser(null)}>
               Cancel
-            </button>
-            <button
-              onClick={handleSaveQuotas}
-              disabled={savingQuota}
-              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 disabled:opacity-50"
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              loading={savingQuota}
+              disabled={Boolean(validationError)}
             >
-              {savingQuota ? 'Saving...' : 'Update Quotas'}
-            </button>
+              Save Quotas
+            </Button>
           </div>
-        </div>
-      </Modal>
+        </form>
+      </Dialog>
+
+      {/* Suspend / Restore Confirmation */}
+      <ConfirmDialog
+        isOpen={statusTarget !== null}
+        onClose={() => setStatusTarget(null)}
+        onConfirm={handleConfirmToggleStatus}
+        title={statusTarget?.status === 'active' ? 'Suspend User Account' : 'Restore User Account'}
+        description={
+          statusTarget?.status === 'active'
+            ? `Suspend account "${statusTarget.email}"? The user will be blocked from signing in and provisioning new resources.`
+            : `Restore active access for "${statusTarget?.email}"?`
+        }
+        confirmLabel={statusTarget?.status === 'active' ? 'Suspend Account' : 'Restore Account'}
+        variant={statusTarget?.status === 'active' ? 'destructive' : 'primary'}
+        loading={togglingStatus}
+      />
     </div>
   );
 };

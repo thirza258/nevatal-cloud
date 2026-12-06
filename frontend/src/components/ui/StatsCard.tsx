@@ -18,26 +18,33 @@ export const StatsCard: React.FC<StatsCardProps> = ({
   trendPositive,
 }) => {
   return (
-    <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-lg p-4 hover:border-zinc-700/70 transition-colors">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+    <div
+      className="bg-[var(--nc-bg-surface)] border border-[var(--nc-border)] rounded-[8px] p-4 transition-colors"
+      style={{ boxShadow: 'var(--nc-shadow-panel)' }}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--nc-text-muted)]">
           {title}
         </span>
-        <div className="text-zinc-400">{icon}</div>
+        <div className="text-[var(--nc-text-muted)] flex-shrink-0">{icon}</div>
       </div>
-      <div className="mt-2.5 flex items-baseline gap-2">
-        <span className="text-2xl font-semibold text-white tracking-tight">{value}</span>
+      <div className="mt-2.5 flex items-baseline gap-2 nc-tabular">
+        <span className="text-[22px] leading-[28px] font-semibold text-[var(--nc-text-primary)] tracking-tight">
+          {value}
+        </span>
         {trend && (
           <span
-            className={`text-[11px] font-mono ${
-              trendPositive ? 'text-emerald-400' : 'text-zinc-400'
+            className={`text-[11px] font-mono font-medium ${
+              trendPositive ? 'text-[var(--nc-success)]' : 'text-[var(--nc-text-muted)]'
             }`}
           >
             {trend}
           </span>
         )}
       </div>
-      {subtext && <p className="text-xs text-zinc-400 mt-1">{subtext}</p>}
+      {subtext && (
+        <p className="text-[12px] text-[var(--nc-text-muted)] mt-1 leading-snug">{subtext}</p>
+      )}
     </div>
   );
 };

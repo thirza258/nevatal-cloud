@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { planLinkPath } from '../../lib/aiRoutes';
+import { MessageContent } from './MessageContent';
 import { AIAssistantMessage, AIAssistantChatResponse, AIAssistantExecuteResult } from '../../types';
 
 interface AIAssistantWidgetProps {
@@ -252,13 +253,13 @@ const AIAssistantWidgetPanel: React.FC<AIAssistantWidgetProps> = ({ onNavigate }
                   className={`flex gap-2 max-w-[90%] ${isUser ? 'ml-auto flex-row-reverse' : 'mr-auto'}`}
                 >
                   <div
-                    className={`p-2.5 rounded-lg leading-relaxed whitespace-pre-wrap ${
+                    className={`p-2.5 rounded-lg leading-relaxed ${
                       isUser
-                        ? 'bg-zinc-800 text-white'
+                        ? 'bg-zinc-800 text-white whitespace-pre-wrap'
                         : 'bg-zinc-900 border border-zinc-800 text-zinc-200'
                     }`}
                   >
-                    <div>{m.content}</div>
+                    <div>{isUser ? m.content : <MessageContent content={m.content} />}</div>
 
                     {/* Action Card inside Widget */}
                     {params && (

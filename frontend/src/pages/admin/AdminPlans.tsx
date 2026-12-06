@@ -2,12 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { ResourcePlan } from '../../types';
 import { apiRequest } from '../../lib/api';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog, useToast } from '../../components/ui';
 import { HardDrive, Plus, Search, Edit3, Trash2, Cpu, Server, Check } from 'lucide-react';
 
 export const AdminPlans: React.FC = () => {
+  const { notify } = useToast();
   const [plans, setPlans] = useState<ResourcePlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<ResourcePlan | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -85,24 +89,31 @@ export const AdminPlans: React.FC = () => {
       }
 
       setIsModalOpen(false);
+      notify({ tone: 'success', title: editingPlan ? 'Plan updated' : 'Plan created' });
       await fetchPlans();
     } catch (err: any) {
-      alert(err.message || 'Failed to save resource plan');
+      notify({ tone: 'error', title: 'Failed to save resource plan', message: err?.message });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (plan: ResourcePlan) => {
-    if (!confirm(`Are you sure you want to remove plan "${plan.name}"?`)) {
-      return;
-    }
+  const handleDelete = (plan: ResourcePlan) => {
+    setDeleteTarget(plan);
+  };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await apiRequest(`/admin/plans/${plan.id}`, { method: 'DELETE' });
+      await apiRequest(`/admin/plans/${deleteTarget.id}`, { method: 'DELETE' });
+      notify({ tone: 'success', title: 'Plan removed', message: deleteTarget.name });
+      setDeleteTarget(null);
       await fetchPlans();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete plan');
+      notify({ tone: 'error', title: 'Failed to delete plan', message: err?.message });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -324,6 +335,16 @@ export const AdminPlans: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Remove Resource Plan"
+        description={`Remove resource plan "${deleteTarget?.name}" from the instance provisioning catalog?`}
+        confirmLabel="Remove Plan"
+        loading={deleting}
+      />
     </div>
   );
 };

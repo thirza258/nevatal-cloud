@@ -21,7 +21,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate }
       const res = await apiRequest<{ unread_count: number }>('/notifications/unread-count');
       setUnread(res.unread_count || 0);
     } catch {
-      // Notifications are non-critical; keep the last known count.
+      // Notifications are non-critical; keep last known count.
     }
   }, []);
 
@@ -104,50 +104,62 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate }
   const severityIcon = (severity: string) => {
     switch (severity) {
       case 'critical':
-        return <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />;
+        return <AlertTriangle className="w-3.5 h-3.5 text-[var(--nc-danger)]" />;
       case 'warning':
-        return <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />;
+        return <AlertTriangle className="w-3.5 h-3.5 text-[var(--nc-warning)]" />;
       default:
-        return <Info className="w-3.5 h-3.5 text-blue-400" />;
+        return <Info className="w-3.5 h-3.5 text-[var(--nc-info)]" />;
     }
   };
 
   return (
     <div className="relative" ref={rootRef}>
       <button
+        type="button"
         onClick={toggle}
-        className="relative p-2 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition-colors"
+        className="relative h-[34px] w-[34px] inline-flex items-center justify-center rounded-[6px] text-[var(--nc-text-secondary)] hover:text-[var(--nc-text-primary)] hover:bg-[var(--nc-bg-hover)] border border-transparent hover:border-[var(--nc-border)] transition-colors cursor-pointer"
         title="Notifications"
         aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-expanded={open}
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-mono font-semibold flex items-center justify-center border border-zinc-950">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[var(--nc-danger)] text-white text-[9px] font-mono font-semibold flex items-center justify-center border border-[var(--nc-bg-surface)] nc-tabular">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl z-50 overflow-hidden">
-          <div className="px-3 py-2.5 border-b border-zinc-800 flex items-center justify-between gap-2">
+        <div
+          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-[8px] border border-[var(--nc-border)] bg-[var(--nc-bg-surface)] z-50 overflow-hidden"
+          style={{ boxShadow: 'var(--nc-shadow-dropdown)' }}
+        >
+          <div className="px-3.5 py-2.5 border-b border-[var(--nc-border-subtle)] bg-[var(--nc-bg-secondary)] flex items-center justify-between gap-2">
             <div>
-              <div className="text-xs font-semibold text-white">Notifications</div>
-              <div className="text-[10px] font-mono text-zinc-500">{unread} unread</div>
+              <div className="text-[13px] font-semibold text-[var(--nc-text-primary)]">
+                Notifications
+              </div>
+              <div className="text-[11px] font-mono text-[var(--nc-text-muted)] nc-tabular">
+                {unread} unread
+              </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={load}
                 disabled={loading}
-                className="p-1.5 rounded-md bg-zinc-900 hover:bg-zinc-850 text-zinc-400 hover:text-white border border-zinc-800 disabled:opacity-50"
+                className="p-1.5 rounded-[6px] bg-[var(--nc-bg-surface)] hover:bg-[var(--nc-bg-hover)] text-[var(--nc-text-secondary)] hover:text-[var(--nc-text-primary)] border border-[var(--nc-border)] disabled:opacity-50 cursor-pointer"
                 title="Refresh notifications"
+                aria-label="Refresh notifications"
               >
                 <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
               </button>
               <button
+                type="button"
                 onClick={markAll}
                 disabled={unread === 0}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-850 text-zinc-300 border border-zinc-800 text-[10px] disabled:opacity-40"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] bg-[var(--nc-bg-surface)] hover:bg-[var(--nc-bg-hover)] text-[var(--nc-text-secondary)] hover:text-[var(--nc-text-primary)] border border-[var(--nc-border)] text-[11px] disabled:opacity-40 cursor-pointer"
                 title="Mark all as read"
               >
                 <CheckCheck className="w-3 h-3" />
@@ -157,48 +169,53 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate }
           </div>
 
           {error && (
-            <div className="px-3 py-2 border-b border-rose-500/20 bg-rose-500/10 text-[10px] text-rose-300">
+            <div className="px-3.5 py-2 border-b border-[var(--nc-danger-border)] bg-[var(--nc-danger-bg)] text-[11px] text-[var(--nc-danger)]">
               {error}
             </div>
           )}
 
-          <div className="max-h-80 overflow-y-auto divide-y divide-zinc-850">
+          <div className="max-h-80 overflow-y-auto divide-y divide-[var(--nc-border-subtle)]">
             {loading && notifications.length === 0 ? (
-              <div className="p-6 text-center text-[11px] text-zinc-500 flex items-center justify-center gap-2">
+              <div className="p-6 text-center text-[12px] text-[var(--nc-text-muted)] flex items-center justify-center gap-2">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 Loading notifications…
               </div>
             ) : notifications.length === 0 ? (
-              <div className="p-6 text-center text-[11px] text-zinc-500">
-                <Bell className="w-6 h-6 mx-auto mb-2 text-zinc-600" />
+              <div className="p-6 text-center text-[12px] text-[var(--nc-text-muted)]">
+                <Bell className="w-6 h-6 mx-auto mb-2 opacity-40" />
                 No notifications yet.
               </div>
             ) : (
               notifications.map((notification) => (
                 <button
                   key={notification.id}
+                  type="button"
                   onClick={() => markRead(notification)}
-                  className={`w-full text-left px-3 py-2.5 transition hover:bg-zinc-900 ${
-                    notification.read_at ? 'opacity-65' : 'bg-zinc-900/30'
+                  className={`w-full text-left px-3.5 py-2.5 transition-colors hover:bg-[var(--nc-bg-hover)] cursor-pointer ${
+                    notification.read_at ? 'opacity-65' : 'bg-[var(--nc-selection-bg)]/20'
                   }`}
                 >
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-start gap-2.5">
                     <div className="mt-0.5 flex-shrink-0">{severityIcon(notification.severity)}</div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-semibold text-zinc-100 truncate">
+                        <span className="text-[12px] font-semibold text-[var(--nc-text-primary)] truncate">
                           {notification.title}
                         </span>
-                        {!notification.read_at && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />}
+                        {!notification.read_at && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--nc-primary)] flex-shrink-0" />
+                        )}
                       </div>
                       {notification.message && (
-                        <p className="text-[10px] text-zinc-400 mt-0.5 line-clamp-2">{notification.message}</p>
+                        <p className="text-[11px] text-[var(--nc-text-secondary)] mt-0.5 line-clamp-2">
+                          {notification.message}
+                        </p>
                       )}
-                      <div className="flex items-center justify-between mt-1 text-[9px] font-mono text-zinc-500">
+                      <div className="flex items-center justify-between mt-1 text-[10px] font-mono text-[var(--nc-text-muted)]">
                         <span>{formatRelative(notification.created_at)}</span>
                         {notification.action_url && (
-                          <span className="inline-flex items-center gap-0.5 text-zinc-400">
-                            open <ChevronRight className="w-2.5 h-2.5" />
+                          <span className="inline-flex items-center gap-0.5 text-[var(--nc-primary)]">
+                            Open <ChevronRight className="w-2.5 h-2.5" />
                           </span>
                         )}
                       </div>
@@ -209,13 +226,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate }
             )}
           </div>
 
-          <div className="px-3 py-2 border-t border-zinc-800 bg-zinc-950">
+          <div className="px-3.5 py-2 border-t border-[var(--nc-border-subtle)] bg-[var(--nc-bg-secondary)]">
             <button
+              type="button"
               onClick={() => {
                 setOpen(false);
                 onNavigate('/dashboard/operations?tab=checks');
               }}
-              className="w-full text-center text-[10px] font-mono text-zinc-400 hover:text-white"
+              className="w-full text-center text-[11px] font-medium text-[var(--nc-text-secondary)] hover:text-[var(--nc-text-primary)] cursor-pointer"
             >
               Open operations center
             </button>

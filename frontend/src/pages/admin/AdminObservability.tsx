@@ -70,6 +70,7 @@ import {
   ObservabilityIncidentSeverity,
   ObservabilityIncidentStatus,
 } from '../../types';
+import { CorrelatedTraceBar, StackedStateBar } from '../../components/observability/Charts';
 
 interface AdminObservabilityProps {
   initialTab?: string;
@@ -535,11 +536,11 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
                 <h3 className="text-lg font-bold text-white">{infra?.model || 'Dell PowerEdge R640'}</h3>
               </div>
               <div className="flex items-center gap-3">
-                <span className="px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-mono">
-                  Uptime: {infra ? Math.floor(infra.uptime_seconds / 86400) : 14}d {infra ? Math.floor((infra.uptime_seconds % 86400) / 3600) : 6}h
+                <span className="px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-mono nc-tabular">
+                  Uptime: {infra ? `${Math.floor(infra.uptime_seconds / 86400)}d ${Math.floor((infra.uptime_seconds % 86400) / 3600)}h` : '—'}
                 </span>
                 <span className="px-2.5 py-1 rounded bg-zinc-800 text-zinc-300 text-xs font-mono">
-                  Chassis Status: {infra?.hardware_status || 'HEALTHY'}
+                  Chassis Status: {infra?.hardware_status || 'Unavailable'}
                 </span>
               </div>
             </div>
@@ -548,29 +549,29 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-zinc-800/80">
               <div className="bg-zinc-900/90 border border-zinc-800 p-3 rounded-lg">
                 <span className="text-[10px] font-mono text-zinc-400 uppercase">Chassis Temp</span>
-                <div className="text-xl font-bold text-white mt-1">
-                  {(infra?.temperature_celsius ?? 28.5).toFixed(1)} &deg;C
+                <div className="text-xl font-bold text-white mt-1 nc-tabular">
+                  {infra?.temperature_celsius !== undefined ? `${infra.temperature_celsius.toFixed(1)} °C` : '—'}
                 </div>
-                <span className="text-[10px] text-emerald-400 font-mono">Nominal thermal profile</span>
+                <span className="text-[10px] text-emerald-400 font-mono">Thermal telemetry</span>
               </div>
               <div className="bg-zinc-900/90 border border-zinc-800 p-3 rounded-lg">
                 <span className="text-[10px] font-mono text-zinc-400 uppercase">Power Consumption</span>
-                <div className="text-xl font-bold text-white mt-1">
-                  {(infra?.power_watts ?? 184).toFixed(0)} W
+                <div className="text-xl font-bold text-white mt-1 nc-tabular">
+                  {infra?.power_watts !== undefined ? `${infra.power_watts.toFixed(0)} W` : '—'}
                 </div>
                 <span className="text-[10px] text-zinc-400 font-mono">Dual PSU Redundant</span>
               </div>
               <div className="bg-zinc-900/90 border border-zinc-800 p-3 rounded-lg">
                 <span className="text-[10px] font-mono text-zinc-400 uppercase">ZFS Latency</span>
-                <div className="text-xl font-bold text-white mt-1">
-                  {(infra?.zfs.latency_ms ?? 0.8).toFixed(2)} ms
+                <div className="text-xl font-bold text-white mt-1 nc-tabular">
+                  {infra?.zfs?.latency_ms !== undefined ? `${infra.zfs.latency_ms.toFixed(2)} ms` : '—'}
                 </div>
                 <span className="text-[10px] text-emerald-400 font-mono">NVMe storage pool</span>
               </div>
               <div className="bg-zinc-900/90 border border-zinc-800 p-3 rounded-lg">
                 <span className="text-[10px] font-mono text-zinc-400 uppercase">ZFS IOPS</span>
-                <div className="text-xl font-bold text-white mt-1">
-                  {(infra?.zfs.iops ?? 1240).toFixed(0)} IOPS
+                <div className="text-xl font-bold text-white mt-1 nc-tabular">
+                  {infra?.zfs?.iops !== undefined ? `${infra.zfs.iops.toFixed(0)} IOPS` : '—'}
                 </div>
                 <span className="text-[10px] text-zinc-400 font-mono">Read/Write operations</span>
               </div>
@@ -580,37 +581,39 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
           {/* Metric Trends Breakdown */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-              { label: 'CPU Utilization', data: infra?.cpu, defaultVal: 62 },
-              { label: 'RAM Utilization', data: infra?.ram, defaultVal: 54 },
-              { label: 'Storage Utilization', data: infra?.storage, defaultVal: 68 },
-              { label: 'Network Throughput', data: infra?.network, defaultVal: 45 },
-            ].map(({ label, data, defaultVal }) => (
+              { label: 'CPU Utilization', data: infra?.cpu },
+              { label: 'RAM Utilization', data: infra?.ram },
+              { label: 'Storage Utilization', data: infra?.storage },
+              { label: 'Network Throughput', data: infra?.network },
+            ].map(({ label, data }) => (
               <div key={label} className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-white uppercase font-mono">{label}</span>
                   <span className="text-xs font-mono text-emerald-400">
-                    Status: {data?.status || 'Healthy'}
+                    Status: {data?.status || 'Unavailable'}
                   </span>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2">
+                <div className="mt-3 flex items-baseline gap-2 nc-tabular">
                   <span className="text-3xl font-bold text-white">
-                    {data?.current ? data.current.toFixed(1) : defaultVal}%
+                    {data?.current !== undefined ? `${data.current.toFixed(1)}%` : '—'}
                   </span>
                   <span className="text-xs text-zinc-400 font-mono">
-                    (5m avg: {data?.avg_5m ? data.avg_5m.toFixed(1) : defaultVal}%)
+                    (5m avg: {data?.avg_5m !== undefined ? `${data.avg_5m.toFixed(1)}%` : '—'})
                   </span>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-mono text-zinc-400 pt-2 border-t border-zinc-800/60">
+                <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-mono text-zinc-400 pt-2 border-t border-zinc-800/60 nc-tabular">
                   <div className="flex items-center gap-1">
                     <span>1h Trend:</span>
                     <span className="text-emerald-400 flex items-center">
-                      <ArrowUpRight className="w-3.5 h-3.5" /> +{data?.trend_1h_pct ? data.trend_1h_pct.toFixed(1) : '2.1'}%
+                      <ArrowUpRight className="w-3.5 h-3.5" />{' '}
+                      {data?.trend_1h_pct !== undefined ? `${data.trend_1h_pct >= 0 ? '+' : ''}${data.trend_1h_pct.toFixed(1)}%` : '—'}
                     </span>
                   </div>
                   <div className="flex items-center gap-1">
                     <span>24h Trend:</span>
                     <span className="text-zinc-400 flex items-center">
-                      <ArrowDownRight className="w-3.5 h-3.5" /> -{data?.trend_24h_pct ? Math.abs(data.trend_24h_pct).toFixed(1) : '1.4'}%
+                      <ArrowDownRight className="w-3.5 h-3.5" />{' '}
+                      {data?.trend_24h_pct !== undefined ? `${data.trend_24h_pct.toFixed(1)}%` : '—'}
                     </span>
                   </div>
                 </div>
@@ -625,46 +628,51 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white">Proxmox VE Hypervisor Nodes</h3>
-            <span className="text-xs text-zinc-400 font-mono">1 Physical Node</span>
+            <span className="text-xs text-zinc-400 font-mono">{nodes.length} Node(s)</span>
           </div>
 
-          <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-zinc-800 flex items-center justify-center text-emerald-400">
-                  <Server className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-white text-base">pve-r640</h4>
-                  <p className="text-xs text-zinc-400 font-mono">Proxmox Virtual Environment 8.x &bull; Linux 6.8</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
-                  Healthy / Online
-                </span>
-              </div>
+          {nodes.length === 0 ? (
+            <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-8 text-center text-xs text-zinc-400">
+              No node telemetry returned from the control plane.
             </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-              <div>
-                <span className="text-[11px] font-mono text-zinc-400 uppercase">CPU Load</span>
-                <p className="text-lg font-bold text-white mt-1">12.4% / 40 Threads</p>
+          ) : (
+            nodes.map((node, idx) => (
+              <div key={node.id || node.node || idx} className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-5">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-zinc-800 flex items-center justify-center text-emerald-400">
+                      <Server className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-white text-base">{node.name || node.proxmox_node_name || 'pve-node'}</h4>
+                      <p className="text-xs text-zinc-400 font-mono">{node.pve_version || 'Proxmox VE'} · {node.kernel_version || 'Linux'}</p>
+                    </div>
+                  </div>
+                  {renderStatusPill(node.status || 'online')}
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 nc-tabular">
+                  <div>
+                    <span className="text-[11px] font-mono text-zinc-400 uppercase">CPU Threads</span>
+                    <p className="text-lg font-bold text-white mt-1">{node.total_cpu_threads ?? node.cpu_threads ?? '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-mono text-zinc-400 uppercase">Memory Capacity</span>
+                    <p className="text-lg font-bold text-white mt-1">
+                      {node.total_memory_mb ? `${Math.round(node.total_memory_mb / 1024)} GB` : '—'}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-mono text-zinc-400 uppercase">Disk Capacity</span>
+                    <p className="text-lg font-bold text-white mt-1">{node.total_disk_gb ? `${node.total_disk_gb} GB` : '—'}</p>
+                  </div>
+                  <div>
+                    <span className="text-[11px] font-mono text-zinc-400 uppercase">Node Status</span>
+                    <p className="text-lg font-bold text-white mt-1 capitalize">{node.status || 'online'}</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <span className="text-[11px] font-mono text-zinc-400 uppercase">RAM Usage</span>
-                <p className="text-lg font-bold text-white mt-1">68.2 GB / 128 GB</p>
-              </div>
-              <div>
-                <span className="text-[11px] font-mono text-zinc-400 uppercase">Load Average</span>
-                <p className="text-lg font-bold text-white mt-1">0.82, 0.94, 1.05</p>
-              </div>
-              <div>
-                <span className="text-[11px] font-mono text-zinc-400 uppercase">Active VMs</span>
-                <p className="text-lg font-bold text-white mt-1">8 Running</p>
-              </div>
-            </div>
-          </div>
+            ))
+          )}
         </div>
       )}
 
@@ -674,34 +682,44 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
           <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <span className="text-xs font-mono text-zinc-400 uppercase">ZFS Pool</span>
-                <h3 className="text-lg font-bold text-white">rpool (NVMe Mirror)</h3>
+                <span className="text-xs font-mono text-zinc-400 uppercase">ZFS Pool Telemetry</span>
+                <h3 className="text-lg font-bold text-white">{storageData?.pool_name || infra?.zfs?.pool_name || 'Storage Pools'}</h3>
               </div>
-              <span className="px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-mono">
-                ONLINE / Optimal
-              </span>
+              {renderStatusPill(storageData?.health || infra?.zfs?.health || 'Healthy')}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 nc-tabular">
               <div className="bg-zinc-900/80 border border-zinc-800 p-3 rounded">
-                <span className="text-[10px] font-mono text-zinc-400 uppercase">Capacity Threshold</span>
-                <div className="text-xl font-bold text-white mt-1">64.5%</div>
-                <span className="text-[10px] text-emerald-400 font-mono">&lt; 70% Healthy</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase">Pool Capacity</span>
+                <div className="text-xl font-bold text-white mt-1">
+                  {(storageData?.capacity_pct ?? infra?.zfs?.capacity_pct) !== undefined
+                    ? `${(storageData?.capacity_pct ?? infra?.zfs?.capacity_pct).toFixed(1)}%`
+                    : '—'}
+                </div>
               </div>
               <div className="bg-zinc-900/80 border border-zinc-800 p-3 rounded">
-                <span className="text-[10px] font-mono text-zinc-400 uppercase">Throughput Read</span>
-                <div className="text-xl font-bold text-white mt-1">124.8 MB/s</div>
-                <span className="text-[10px] text-zinc-400 font-mono">Read operations</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase">Read Throughput</span>
+                <div className="text-xl font-bold text-white mt-1">
+                  {(storageData?.read_bytes_sec ?? infra?.zfs?.read_bytes_sec) !== undefined
+                    ? `${(((storageData?.read_bytes_sec ?? infra?.zfs?.read_bytes_sec) || 0) / (1024 * 1024)).toFixed(1)} MB/s`
+                    : '—'}
+                </div>
               </div>
               <div className="bg-zinc-900/80 border border-zinc-800 p-3 rounded">
-                <span className="text-[10px] font-mono text-zinc-400 uppercase">Throughput Write</span>
-                <div className="text-xl font-bold text-white mt-1">48.2 MB/s</div>
-                <span className="text-[10px] text-zinc-400 font-mono">Write operations</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase">Write Throughput</span>
+                <div className="text-xl font-bold text-white mt-1">
+                  {(storageData?.write_bytes_sec ?? infra?.zfs?.write_bytes_sec) !== undefined
+                    ? `${(((storageData?.write_bytes_sec ?? infra?.zfs?.write_bytes_sec) || 0) / (1024 * 1024)).toFixed(1)} MB/s`
+                    : '—'}
+                </div>
               </div>
               <div className="bg-zinc-900/80 border border-zinc-800 p-3 rounded">
-                <span className="text-[10px] font-mono text-zinc-400 uppercase">SMART Status</span>
-                <div className="text-xl font-bold text-emerald-400 mt-1">PASSED</div>
-                <span className="text-[10px] text-zinc-400 font-mono">0 reallocated sectors</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase">Pool IOPS</span>
+                <div className="text-xl font-bold text-white mt-1">
+                  {(storageData?.iops ?? infra?.zfs?.iops) !== undefined
+                    ? `${(storageData?.iops ?? infra?.zfs?.iops).toFixed(0)} IOPS`
+                    : '—'}
+                </div>
               </div>
             </div>
           </div>
@@ -787,25 +805,35 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
       {/* TAB 6: API METRICS */}
       {activeTab === 'api' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 nc-tabular">
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">Requests / Sec</span>
-              <div className="text-2xl font-bold text-white mt-1">{(apiData?.requests_per_sec ?? 18.4).toFixed(1)}</div>
+              <div className="text-2xl font-bold text-white mt-1">
+                {apiData?.requests_per_sec !== undefined ? apiData.requests_per_sec.toFixed(1) : '—'}
+              </div>
               <span className="text-[10px] text-zinc-400 font-mono">Current throughput</span>
             </div>
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">P95 Latency</span>
-              <div className="text-2xl font-bold text-white mt-1">{(apiData?.p95_latency_ms ?? 92).toFixed(0)} ms</div>
-              <span className="text-[10px] text-emerald-400 font-mono">P50: {(apiData?.p50_latency_ms ?? 45).toFixed(0)}ms &bull; P99: {(apiData?.p99_latency_ms ?? 140).toFixed(0)}ms</span>
+              <div className="text-2xl font-bold text-white mt-1">
+                {apiData?.p95_latency_ms !== undefined ? `${apiData.p95_latency_ms.toFixed(0)} ms` : '—'}
+              </div>
+              <span className="text-[10px] text-emerald-400 font-mono">
+                P50: {apiData?.p50_latency_ms !== undefined ? `${apiData.p50_latency_ms.toFixed(0)}ms` : '—'} · P99: {apiData?.p99_latency_ms !== undefined ? `${apiData.p99_latency_ms.toFixed(0)}ms` : '—'}
+              </span>
             </div>
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">Error Rate</span>
-              <div className="text-2xl font-bold text-white mt-1">{(apiData?.error_rate_pct ?? 0.08).toFixed(2)}%</div>
+              <div className="text-2xl font-bold text-white mt-1">
+                {apiData?.error_rate_pct !== undefined ? `${apiData.error_rate_pct.toFixed(2)}%` : '—'}
+              </div>
               <span className="text-[10px] text-emerald-400 font-mono">4xx/5xx responses</span>
             </div>
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
-              <span className="text-[11px] font-mono text-zinc-400 uppercase">Total Requests Recorded</span>
-              <div className="text-2xl font-bold text-white mt-1">{apiData?.total_requests ?? 14200}</div>
+              <span className="text-[11px] font-mono text-zinc-400 uppercase">Total Requests</span>
+              <div className="text-2xl font-bold text-white mt-1">
+                {apiData?.total_requests !== undefined ? apiData.total_requests.toLocaleString() : '—'}
+              </div>
               <span className="text-[10px] text-zinc-400 font-mono">Sliding metric window</span>
             </div>
           </div>
@@ -825,21 +853,24 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
                     <th className="px-4 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-800/60 font-mono">
-                  {(apiData?.endpoints || [
-                    { endpoint: '/instances', requests: 12400, p95_ms: 88, error_rate_pct: 0.1, status: 'Healthy' },
-                    { endpoint: '/instances/:id/metrics', requests: 24000, p95_ms: 120, error_rate_pct: 0.2, status: 'Healthy' },
-                    { endpoint: '/observability/overview', requests: 18000, p95_ms: 65, error_rate_pct: 0.0, status: 'Healthy' },
-                    { endpoint: '/ai/orchestrator/plans', requests: 1800, p95_ms: 850, error_rate_pct: 1.2, status: 'Healthy' },
-                  ]).map((ep, i) => (
-                    <tr key={i} className="hover:bg-zinc-900/40 transition">
-                      <td className="px-4 py-3 text-white font-semibold">{ep.endpoint}</td>
-                      <td className="px-4 py-3 text-zinc-300">{ep.requests.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-zinc-300">{ep.p95_ms.toFixed(0)} ms</td>
-                      <td className="px-4 py-3 text-zinc-300">{ep.error_rate_pct.toFixed(1)}%</td>
-                      <td className="px-4 py-3">{renderStatusPill(ep.status)}</td>
+                <tbody className="divide-y divide-zinc-800/60 font-mono nc-tabular">
+                  {(apiData?.endpoints || []).length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-4 py-8 text-center text-zinc-400 font-sans">
+                        No endpoint telemetry collected yet.
+                      </td>
                     </tr>
-                  ))}
+                  ) : (
+                    (apiData?.endpoints || []).map((ep, i) => (
+                      <tr key={i} className="hover:bg-zinc-900/40 transition">
+                        <td className="px-4 py-3 text-white font-semibold">{ep.endpoint}</td>
+                        <td className="px-4 py-3 text-zinc-300">{ep.requests.toLocaleString()}</td>
+                        <td className="px-4 py-3 text-zinc-300">{ep.p95_ms.toFixed(0)} ms</td>
+                        <td className="px-4 py-3 text-zinc-300">{ep.error_rate_pct.toFixed(1)}%</td>
+                        <td className="px-4 py-3">{renderStatusPill(ep.status)}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -850,7 +881,16 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
       {/* TAB 7: PROVISIONING JOBS */}
       {activeTab === 'jobs' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <StackedStateBar
+            title="Job Execution Distribution"
+            segments={[
+              { label: 'Succeeded', count: jobsData?.succeeded ?? 0, color: 'var(--nc-success)' },
+              { label: 'Running', count: jobsData?.running ?? 0, color: 'var(--nc-primary)' },
+              { label: 'Queued', count: jobsData?.queued ?? 0, color: 'var(--nc-warning)' },
+              { label: 'Failed', count: jobsData?.failed ?? 0, color: 'var(--nc-danger)' },
+            ]}
+          />
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 nc-tabular">
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">Queued / Running</span>
               <div className="text-2xl font-bold text-white mt-1">
@@ -869,7 +909,9 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
             </div>
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">P95 Duration</span>
-              <div className="text-2xl font-bold text-white mt-1">{(jobsData?.p95_duration_sec ?? 45).toFixed(0)} s</div>
+              <div className="text-2xl font-bold text-white mt-1">
+                {jobsData?.p95_duration_sec !== undefined ? `${jobsData.p95_duration_sec.toFixed(0)} s` : '—'}
+              </div>
             </div>
           </div>
 
@@ -913,25 +955,31 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
       {/* TAB 8: AI & AGENTS */}
       {activeTab === 'ai' && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 nc-tabular">
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">AI Plans Generated</span>
-              <div className="text-2xl font-bold text-white mt-1">{aiData?.plans_generated ?? 142}</div>
-              <span className="text-[10px] text-zinc-400 font-mono">Approved: {aiData?.plans_approved ?? 136}</span>
+              <div className="text-2xl font-bold text-white mt-1">{aiData?.plans_generated ?? '—'}</div>
+              <span className="text-[10px] text-zinc-400 font-mono">Approved: {aiData?.plans_approved ?? '—'}</span>
             </div>
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">Execution Success Rate</span>
-              <div className="text-2xl font-bold text-emerald-400 mt-1">{(aiData?.success_rate_pct ?? 98.4).toFixed(1)}%</div>
-              <span className="text-[10px] text-zinc-400 font-mono">Tool calls: {aiData?.total_tool_calls ?? 482}</span>
+              <div className="text-2xl font-bold text-emerald-400 mt-1">
+                {aiData?.success_rate_pct !== undefined ? `${aiData.success_rate_pct.toFixed(1)}%` : '—'}
+              </div>
+              <span className="text-[10px] text-zinc-400 font-mono">Tool calls: {aiData?.total_tool_calls ?? '—'}</span>
             </div>
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">Avg Latency</span>
-              <div className="text-2xl font-bold text-white mt-1">{(aiData?.avg_execution_time_sec ?? 3.4).toFixed(1)} s</div>
+              <div className="text-2xl font-bold text-white mt-1">
+                {aiData?.avg_execution_time_sec !== undefined ? `${aiData.avg_execution_time_sec.toFixed(1)} s` : '—'}
+              </div>
               <span className="text-[10px] text-zinc-400 font-mono">Plan generation &amp; execution</span>
             </div>
             <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-lg">
               <span className="text-[11px] font-mono text-zinc-400 uppercase">Estimated Token Cost</span>
-              <div className="text-2xl font-bold text-white mt-1">${(aiData?.estimated_cost_usd ?? 4.82).toFixed(2)}</div>
+              <div className="text-2xl font-bold text-white mt-1">
+                {aiData?.estimated_cost_usd !== undefined ? `$${aiData.estimated_cost_usd.toFixed(2)}` : '—'}
+              </div>
               <span className="text-[10px] text-zinc-400 font-mono">OpenRouter copilot</span>
             </div>
           </div>
@@ -1230,48 +1278,66 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
             <h3 className="text-sm font-semibold text-white mb-2">Linear Capacity Forecasting</h3>
             <p className="text-xs text-zinc-400 mb-4">Projections based on 30-day telemetry trends and tenant provisioning rates.</p>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 nc-tabular">
               <div className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-lg">
                 <span className="text-xs font-mono uppercase text-zinc-400">CPU Projection</span>
-                <div className="mt-2 text-2xl font-bold text-white">{(capacity?.current_cpu_pct ?? 62).toFixed(1)}%</div>
+                <div className="mt-2 text-2xl font-bold text-white">
+                  {capacity?.current_cpu_pct !== undefined ? `${capacity.current_cpu_pct.toFixed(1)}%` : '—'}
+                </div>
                 <div className="mt-3 space-y-1 text-xs font-mono text-zinc-400">
                   <div className="flex justify-between">
                     <span>7-Day:</span>
-                    <span className="text-emerald-400">{(capacity?.projected_7d_cpu_pct ?? 64.5).toFixed(1)}%</span>
+                    <span className="text-emerald-400">
+                      {capacity?.projected_7d_cpu_pct !== undefined ? `${capacity.projected_7d_cpu_pct.toFixed(1)}%` : '—'}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span>30-Day:</span>
-                    <span className="text-amber-400">{(capacity?.projected_30d_cpu_pct ?? 71.2).toFixed(1)}%</span>
+                    <span className="text-amber-400">
+                      {capacity?.projected_30d_cpu_pct !== undefined ? `${capacity.projected_30d_cpu_pct.toFixed(1)}%` : '—'}
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-lg">
                 <span className="text-xs font-mono uppercase text-zinc-400">RAM Projection</span>
-                <div className="mt-2 text-2xl font-bold text-white">{(capacity?.current_ram_pct ?? 54).toFixed(1)}%</div>
+                <div className="mt-2 text-2xl font-bold text-white">
+                  {capacity?.current_ram_pct !== undefined ? `${capacity.current_ram_pct.toFixed(1)}%` : '—'}
+                </div>
                 <div className="mt-3 space-y-1 text-xs font-mono text-zinc-400">
                   <div className="flex justify-between">
                     <span>7-Day:</span>
-                    <span className="text-emerald-400">{(capacity?.projected_7d_ram_pct ?? 56.1).toFixed(1)}%</span>
+                    <span className="text-emerald-400">
+                      {capacity?.projected_7d_ram_pct !== undefined ? `${capacity.projected_7d_ram_pct.toFixed(1)}%` : '—'}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span>30-Day:</span>
-                    <span className="text-emerald-400">{(capacity?.projected_30d_ram_pct ?? 62.4).toFixed(1)}%</span>
+                    <span className="text-emerald-400">
+                      {capacity?.projected_30d_ram_pct !== undefined ? `${capacity.projected_30d_ram_pct.toFixed(1)}%` : '—'}
+                    </span>
                   </div>
                 </div>
               </div>
 
               <div className="bg-zinc-900/80 border border-zinc-800 p-4 rounded-lg">
                 <span className="text-xs font-mono uppercase text-zinc-400">Storage Projection</span>
-                <div className="mt-2 text-2xl font-bold text-white">{(capacity?.current_storage_pct ?? 68).toFixed(1)}%</div>
+                <div className="mt-2 text-2xl font-bold text-white">
+                  {capacity?.current_storage_pct !== undefined ? `${capacity.current_storage_pct.toFixed(1)}%` : '—'}
+                </div>
                 <div className="mt-3 space-y-1 text-xs font-mono text-zinc-400">
                   <div className="flex justify-between">
                     <span>7-Day:</span>
-                    <span className="text-amber-400">{(capacity?.projected_7d_storage_pct ?? 71.8).toFixed(1)}%</span>
+                    <span className="text-amber-400">
+                      {capacity?.projected_7d_storage_pct !== undefined ? `${capacity.projected_7d_storage_pct.toFixed(1)}%` : '—'}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span>30-Day:</span>
-                    <span className="text-rose-400">{(capacity?.projected_30d_storage_pct ?? 82.5).toFixed(1)}%</span>
+                    <span className="text-rose-400">
+                      {capacity?.projected_30d_storage_pct !== undefined ? `${capacity.projected_30d_storage_pct.toFixed(1)}%` : '—'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1513,6 +1579,24 @@ export const AdminObservability: React.FC<AdminObservabilityProps> = ({ initialT
               </button>
             </div>
             <div className="p-5 space-y-4">
+              <CorrelatedTraceBar
+                steps={[
+                  { label: 'VM', value: selectedVM.instance.name },
+                  { label: 'Proxmox', value: `#${selectedVM.instance.proxmox_vmid || '—'}` },
+                  { label: 'Jobs', value: 'Inspect Queue', onClick: () => { setSelectedVM(null); setActiveTab('jobs'); } },
+                  { label: 'Events', value: 'View Stream', onClick: () => { setSelectedVM(null); setActiveTab('events'); } },
+                  { label: 'Tenants', value: 'Tenant Matrix', onClick: () => { setSelectedVM(null); setActiveTab('tenants'); } },
+                  {
+                    label: 'AI Triage',
+                    value: 'Investigate',
+                    onClick: () => {
+                      setAiQuery(`Investigate VM ${selectedVM.instance.name} (VMID ${selectedVM.instance.proxmox_vmid || ''})`);
+                      setSelectedVM(null);
+                      setActiveTab('investigation');
+                    },
+                  },
+                ]}
+              />
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="font-bold text-white text-base">{selectedVM.instance.name}</h4>

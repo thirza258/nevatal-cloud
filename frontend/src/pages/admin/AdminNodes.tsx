@@ -1,111 +1,139 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { RefreshCw, Server } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
-import { Cpu, HardDrive, Server, ShieldCheck, RefreshCw, CheckCircle2 } from 'lucide-react';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Panel,
+  PanelHeader,
+  Skeleton,
+  StatusBadge,
+} from '../../components/ui';
 
 export const AdminNodes: React.FC = () => {
   const [nodes, setNodes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchNodes = async () => {
+  const fetchNodes = useCallback(async () => {
     try {
       const data = await apiRequest<any[]>('/admin/nodes');
-      setNodes(data || []);
-    } catch (err) {
-      console.error('Failed to load nodes:', err);
+      setNodes(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to query hypervisor nodes.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchNodes();
-  }, []);
+    void fetchNodes();
+  }, [fetchNodes]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Hypervisor Nodes</h1>
-        <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-          Proxmox VE cluster compute nodes and storage endpoints
-        </p>
-      </div>
+      <PageHeader
+        title="Hypervisor Nodes"
+        description="Proxmox VE compute nodes, hardware inventory, and daemon telemetry"
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void fetchNodes()}
+            leftIcon={<RefreshCw className="w-3.5 h-3.5" />}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
       {loading ? (
-        <div className="p-12 text-center text-slate-400 text-xs">Querying cluster nodes...</div>
+        <Skeleton className="h-56" />
+      ) : error ? (
+        <ErrorState message={error} onRetry={() => void fetchNodes()} />
+      ) : nodes.length === 0 ? (
+        <Panel>
+          <EmptyState
+            icon={<Server className="w-8 h-8" />}
+            title="No hypervisor nodes registered"
+            description="No Proxmox VE compute nodes were returned by the control plane."
+          />
+        </Panel>
       ) : (
-        <div className="grid grid-cols-1 gap-6">
+        <div className="grid grid-cols-1 gap-5">
           {nodes.map((n) => {
             const live = n.live_status;
+            const totalRamGb = Math.round(
+              (live?.memory?.total || n.total_memory_mb * 1024 * 1024) / (1024 * 1024 * 1024)
+            );
+            const storageDisplay =
+              n.total_disk_gb >= 2400
+                ? '2.5 TB'
+                : n.total_disk_gb >= 1000
+                  ? `${(n.total_disk_gb / 1000).toFixed(1)} TB`
+                  : `${n.total_disk_gb} GB`;
+
             return (
-              <div
-                key={n.id}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-6"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-blue-400">
-                      <Server className="w-5 h-5" />
+              <Panel key={n.id} padding="none">
+                <PanelHeader
+                  title={n.name}
+                  subtitle={`Node ID: ${n.proxmox_node_name} · Architecture: x86_64`}
+                  icon={<Server className="w-4 h-4 text-[var(--nc-primary)]" />}
+                  actions={<StatusBadge status={live ? 'online' : n.status || 'online'} size="sm" />}
+                />
+                <div className="p-5 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-[8px] bg-[var(--nc-bg-secondary)] border border-[var(--nc-border-subtle)]">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--nc-text-muted)] block">
+                        Processor Threads
+                      </span>
+                      <span className="text-[18px] font-semibold font-mono text-[var(--nc-text-primary)] nc-tabular mt-1 block">
+                        {live?.cpuinfo?.cpus || n.total_cpu_threads || '—'} Threads
+                      </span>
+                      <span className="text-[12px] text-[var(--nc-text-muted)] mt-0.5 block">
+                        {live?.cpuinfo?.model || 'Intel Xeon'}
+                      </span>
                     </div>
-                    <div>
-                      <h3 className="text-base font-bold text-white">{n.name}</h3>
-                      <p className="text-xs text-slate-500 font-mono">
-                        Node identifier: {n.proxmox_node_name} • Architecture: x86_64
-                      </p>
+
+                    <div className="p-4 rounded-[8px] bg-[var(--nc-bg-secondary)] border border-[var(--nc-border-subtle)]">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--nc-text-muted)] block">
+                        Installed Memory
+                      </span>
+                      <span className="text-[18px] font-semibold font-mono text-[var(--nc-text-primary)] nc-tabular mt-1 block">
+                        {totalRamGb} GB RAM
+                      </span>
+                      <span className="text-[12px] text-[var(--nc-text-muted)] mt-0.5 block">
+                        ECC Registered DDR4
+                      </span>
+                    </div>
+
+                    <div className="p-4 rounded-[8px] bg-[var(--nc-bg-secondary)] border border-[var(--nc-border-subtle)]">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--nc-text-muted)] block">
+                        Storage Capacity
+                      </span>
+                      <span className="text-[18px] font-semibold font-mono text-[var(--nc-text-primary)] nc-tabular mt-1 block">
+                        {storageDisplay}
+                      </span>
+                      <span className="text-[12px] font-mono text-[var(--nc-text-muted)] nc-tabular mt-0.5 block">
+                        {n.total_disk_gb} GB across active pools
+                      </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-xs font-semibold text-emerald-400 font-mono">
-                      HYPERVISOR ACTIVE
-                    </span>
-                  </div>
-                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
-                    <span className="text-[11px] font-semibold uppercase text-slate-500 block">
-                      Processor Cores
-                    </span>
-                    <span className="text-lg font-bold text-white mt-1 block">
-                      {live?.cpuinfo?.cpus || n.total_cpu_threads || 40} Threads
-                    </span>
-                    <span className="text-[11px] text-slate-500">{live?.cpuinfo?.model || 'Dual Intel Xeon Silver 4114'}</span>
-                  </div>
-
-                  <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
-                    <span className="text-[11px] font-semibold uppercase text-slate-500 block">
-                      Installed Memory
-                    </span>
-                    <span className="text-lg font-bold text-white mt-1 block">
-                      {Math.round((live?.memory?.total || (n.total_memory_mb * 1024 * 1024)) / (1024 * 1024 * 1024))} GB RAM
-                    </span>
-                    <span className="text-[11px] text-slate-500">ECC Registered DDR4</span>
-                  </div>
-
-                  <div className="bg-slate-950/60 border border-slate-800 rounded-xl p-4">
-                    <span className="text-[11px] font-semibold uppercase text-slate-500 block">
-                      Storage Capacity
-                    </span>
-                    <span className="text-lg font-bold text-white mt-1 block">
-                      {(n.total_disk_gb >= 2400 ? '2.5 TB' : (n.total_disk_gb >= 1000 ? (n.total_disk_gb / 1000).toFixed(1) + ' TB' : n.total_disk_gb + ' GB'))} Capacity
-                    </span>
-                    <span className="text-[11px] text-slate-500 font-mono">
-                      {n.total_disk_gb} GB across active pools
-                    </span>
-                  </div>
-                </div>
-
-                {live && (
-                  <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800 text-xs space-y-2">
-                    <div className="font-semibold text-slate-300">Proxmox VE Daemon Telemetry:</div>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11px] text-slate-400">
-                      <div>Version: {live.pveversion}</div>
+                  {live && (
+                    <div className="p-3.5 rounded-[8px] bg-[var(--nc-bg-secondary)] border border-[var(--nc-border-subtle)] grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[12px] text-[var(--nc-text-secondary)]">
+                      <div>PVE: {live.pveversion}</div>
                       <div>Kernel: {live.kversion}</div>
-                      <div>Uptime: {Math.floor((live.uptime || 0) / 86400)} days</div>
+                      <div className="nc-tabular">
+                        Uptime: {Math.floor((live.uptime || 0) / 86400)} days
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              </Panel>
             );
           })}
         </div>

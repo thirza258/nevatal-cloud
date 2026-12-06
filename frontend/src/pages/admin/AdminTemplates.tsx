@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { OSTemplate } from '../../types';
 import { apiRequest } from '../../lib/api';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmDialog, useToast } from '../../components/ui';
 import { Layers, Plus, Search, Edit3, Trash2, CheckCircle2, XCircle, HardDrive, Cpu, Terminal, Disc, Upload } from 'lucide-react';
 
 interface AdminTemplatesProps {
@@ -9,9 +10,12 @@ interface AdminTemplatesProps {
 }
 
 export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) => {
+  const { notify } = useToast();
   const [templates, setTemplates] = useState<OSTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<OSTemplate | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Create / Edit modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -101,24 +105,31 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
       }
 
       setIsModalOpen(false);
+      notify({ tone: 'success', title: editingTemplate ? 'Template updated' : 'Template created' });
       await fetchTemplates();
     } catch (err: any) {
-      alert(err.message || 'Failed to save OS template');
+      notify({ tone: 'error', title: 'Failed to save OS template', message: err?.message });
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (tmpl: OSTemplate) => {
-    if (!confirm(`Are you sure you want to remove template "${tmpl.name}"?`)) {
-      return;
-    }
+  const handleDelete = (tmpl: OSTemplate) => {
+    setDeleteTarget(tmpl);
+  };
 
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await apiRequest(`/admin/templates/${tmpl.id}`, { method: 'DELETE' });
+      await apiRequest(`/admin/templates/${deleteTarget.id}`, { method: 'DELETE' });
+      notify({ tone: 'success', title: 'Template removed', message: deleteTarget.name });
+      setDeleteTarget(null);
       await fetchTemplates();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete template');
+      notify({ tone: 'error', title: 'Failed to delete template', message: err?.message });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -431,6 +442,16 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog
+        isOpen={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+        title="Remove OS Template"
+        description={`Remove template "${deleteTarget?.name}" from the catalog? Existing VMs created from this template are unaffected.`}
+        confirmLabel="Remove Template"
+        loading={deleting}
+      />
     </div>
   );
 };

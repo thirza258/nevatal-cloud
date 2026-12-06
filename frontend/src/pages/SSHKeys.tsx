@@ -1,256 +1,328 @@
-import React, { useState, useEffect } from 'react';
-import { SSHKey } from '../types';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Copy, Check, Edit2, Key, Plus, Trash2 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
-import { Modal } from '../components/ui/Modal';
-import { Key, Plus, Trash2, Edit2, ShieldAlert, Check, Copy } from 'lucide-react';
+import type { SSHKey } from '../types';
+import {
+  AlertBanner,
+  Button,
+  ConfirmDialog,
+  Dialog,
+  EmptyState,
+  ErrorState,
+  Input,
+  PageHeader,
+  Panel,
+  Skeleton,
+  Textarea,
+  useToast,
+} from '../components/ui';
 
 export const SSHKeys: React.FC = () => {
+  const { notify } = useToast();
   const [keys, setKeys] = useState<SSHKey[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Add modal
   const [showAddModal, setShowAddModal] = useState(false);
   const [name, setName] = useState('');
   const [publicKey, setPublicKey] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Rename modal
   const [renameTarget, setRenameTarget] = useState<SSHKey | null>(null);
   const [newName, setNewName] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
 
-  const fetchKeys = async () => {
+  // Delete dialog
+  const [deleteTarget, setDeleteTarget] = useState<SSHKey | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const fetchKeys = useCallback(async () => {
     try {
       const data = await apiRequest<SSHKey[]>('/ssh-keys');
-      setKeys(data || []);
-    } catch (err) {
-      console.error('Failed to fetch SSH keys:', err);
+      setKeys(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load SSH keys.');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchKeys();
   }, []);
 
-  const handleCreate = async () => {
-    setError(null);
+  useEffect(() => {
+    void fetchKeys();
+  }, [fetchKeys]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError(null);
     setSaving(true);
     try {
       await apiRequest('/ssh-keys', {
         method: 'POST',
-        body: JSON.stringify({ name, public_key: publicKey }),
+        body: JSON.stringify({ name: name.trim(), public_key: publicKey.trim() }),
       });
       setShowAddModal(false);
       setName('');
       setPublicKey('');
+      notify({ tone: 'success', title: 'SSH key added', message: `${name.trim()} is ready for Cloud-Init.` });
       await fetchKeys();
     } catch (err: any) {
-      setError(err.message || 'Failed to save key');
+      setFormError(err?.message || 'Failed to save SSH key.');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleRename = async () => {
+  const handleRename = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!renameTarget || !newName.trim()) return;
+    setRenaming(true);
+    setRenameError(null);
     try {
       await apiRequest(`/ssh-keys/${renameTarget.id}`, {
         method: 'PATCH',
         body: JSON.stringify({ name: newName.trim() }),
       });
       setRenameTarget(null);
+      notify({ tone: 'success', title: 'SSH key renamed' });
       await fetchKeys();
     } catch (err: any) {
-      alert(err.message || 'Failed to rename key');
+      setRenameError(err?.message || 'Failed to rename key.');
+    } finally {
+      setRenaming(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this SSH key from your account? This will not affect existing running instances.')) {
-      return;
-    }
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
     try {
-      await apiRequest(`/ssh-keys/${id}`, { method: 'DELETE' });
+      await apiRequest(`/ssh-keys/${deleteTarget.id}`, { method: 'DELETE' });
+      notify({
+        tone: 'success',
+        title: 'SSH key removed',
+        message: `${deleteTarget.name} was deleted from your account.`,
+      });
+      setDeleteTarget(null);
       await fetchKeys();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete key');
+      setDeleteError(err?.message || 'Failed to delete key.');
+    } finally {
+      setDeleting(false);
     }
+  };
+
+  const copyFingerprint = (key: SSHKey) => {
+    navigator.clipboard.writeText(key.fingerprint);
+    setCopiedId(key.id);
+    window.setTimeout(() => setCopiedId(null), 1500);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">SSH Public Keys</h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Manage public keys injected via Cloud-Init into your virtual servers
-          </p>
-        </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow transition"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add SSH Key</span>
-        </button>
-      </div>
+      <PageHeader
+        title="SSH Public Keys"
+        description="Manage OpenSSH public keys injected via Cloud-Init into newly provisioned instances"
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setFormError(null);
+              setShowAddModal(true);
+            }}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
+          >
+            Add SSH Key
+          </Button>
+        }
+      />
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-        {loading ? (
-          <div className="p-12 text-center text-slate-400 text-xs">Loading keys...</div>
-        ) : keys.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 space-y-3">
-            <Key className="w-10 h-10 text-slate-600 mx-auto" />
-            <h3 className="text-sm font-semibold text-white">No SSH Keys Registered</h3>
-            <p className="text-xs text-slate-500 max-w-sm mx-auto">
-              Add an SSH public key so you can securely log into Linux VMs without passwords.
-            </p>
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500"
-            >
-              Add First Key
-            </button>
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-800/80">
-            {keys.map((k) => (
-              <div
-                key={k.id}
-                className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-800/30 transition"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-blue-400 mt-0.5">
-                    <Key className="w-4 h-4" />
+      {error ? (
+        <ErrorState message={error} onRetry={() => void fetchKeys()} />
+      ) : (
+        <Panel padding="none">
+          {loading ? (
+            <div className="p-5 space-y-3">
+              <Skeleton className="h-14" />
+              <Skeleton className="h-14" />
+            </div>
+          ) : keys.length === 0 ? (
+            <EmptyState
+              icon={<Key className="w-8 h-8" />}
+              title="No SSH keys registered"
+              description="Register an OpenSSH public key so you can authenticate securely to your Linux virtual machines without passwords."
+              action={
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setShowAddModal(true)}
+                  leftIcon={<Plus className="w-3.5 h-3.5" />}
+                >
+                  Add First Key
+                </Button>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-[var(--nc-border-subtle)]">
+              {keys.map((k) => (
+                <div
+                  key={k.id}
+                  className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[var(--nc-bg-secondary)]/60 transition-colors"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-9 h-9 rounded-[8px] bg-[var(--nc-bg-secondary)] border border-[var(--nc-border)] flex items-center justify-center text-[var(--nc-primary)] flex-shrink-0">
+                      <Key className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[14px] text-[var(--nc-text-primary)]">
+                        {k.name}
+                      </div>
+                      <div className="flex items-center gap-2 mt-1">
+                        <code className="text-[12px] font-mono text-[var(--nc-text-secondary)] truncate select-all">
+                          {k.fingerprint}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => copyFingerprint(k)}
+                          className="p-1 rounded text-[var(--nc-text-muted)] hover:text-[var(--nc-text-primary)] cursor-pointer"
+                          title="Copy fingerprint"
+                          aria-label={`Copy fingerprint for ${k.name}`}
+                        >
+                          {copiedId === k.id ? (
+                            <Check className="w-3 h-3 text-[var(--nc-success)]" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
+                      <div className="text-[12px] text-[var(--nc-text-muted)] mt-0.5 nc-tabular">
+                        Added {new Date(k.created_at).toLocaleDateString()}
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-white text-sm">{k.name}</span>
-                    </div>
-                    <div className="text-xs font-mono text-slate-400 mt-1 select-all">
-                      {k.fingerprint}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-0.5">
-                      Added on {new Date(k.created_at).toLocaleDateString()}
-                    </div>
+
+                  <div className="flex items-center gap-1.5 self-end sm:self-center">
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      onClick={() => {
+                        setRenameError(null);
+                        setRenameTarget(k);
+                        setNewName(k.name);
+                      }}
+                      title="Rename key"
+                      aria-label={`Rename ${k.name}`}
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(k);
+                      }}
+                      title="Delete key"
+                      aria-label={`Delete ${k.name}`}
+                      className="hover:text-[var(--nc-danger)]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
                   </div>
                 </div>
+              ))}
+            </div>
+          )}
+        </Panel>
+      )}
 
-                <div className="flex items-center gap-2 self-end sm:self-center">
-                  <button
-                    onClick={() => {
-                      setRenameTarget(k);
-                      setNewName(k.name);
-                    }}
-                    className="p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition"
-                    title="Rename"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(k.id)}
-                    className="p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400 transition"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Add Key Modal */}
-      <Modal
+      <Dialog
         isOpen={showAddModal}
         onClose={() => setShowAddModal(false)}
         title="Add SSH Public Key"
-        description="Paste your OpenSSH public key. Private keys are rejected."
+        description="Paste your OpenSSH public key (.pub). Private keys are never accepted."
       >
-        <div className="space-y-4">
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs">
-              {error}
-            </div>
-          )}
+        <form onSubmit={handleCreate} className="space-y-4">
+          {formError && <AlertBanner tone="error">{formError}</AlertBanner>}
 
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Key Name</label>
-            <input
-              type="text"
-              placeholder="e.g. macbook-air"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+          <Input
+            label="Key Name"
+            required
+            placeholder="e.g. workstation-ed25519"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
 
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Public Key Content (.pub)
-            </label>
-            <textarea
-              rows={4}
-              placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA..."
-              value={publicKey}
-              onChange={(e) => setPublicKey(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-600 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+          <Textarea
+            label="Public Key Content"
+            required
+            monospace
+            rows={4}
+            placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA... user@host"
+            value={publicKey}
+            onChange={(e) => setPublicKey(e.target.value)}
+            helperText="Supports ssh-ed25519, ssh-rsa, and ecdsa-sha2-nistp256 public keys."
+          />
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
-            <button
-              onClick={() => setShowAddModal(false)}
-              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700"
-            >
+          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--nc-border-subtle)]">
+            <Button variant="secondary" size="sm" onClick={() => setShowAddModal(false)}>
               Cancel
-            </button>
-            <button
-              onClick={handleCreate}
-              disabled={saving || !name.trim() || !publicKey.trim()}
-              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 disabled:opacity-50"
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              loading={saving}
+              disabled={!name.trim() || !publicKey.trim()}
             >
-              {saving ? 'Validating...' : 'Add Key'}
-            </button>
+              Save SSH Key
+            </Button>
           </div>
-        </div>
-      </Modal>
+        </form>
+      </Dialog>
 
-      {/* Rename Modal */}
-      <Modal
+      <Dialog
         isOpen={renameTarget !== null}
         onClose={() => setRenameTarget(null)}
         title="Rename SSH Key"
       >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">New Key Name</label>
-            <input
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-mono"
-            />
-          </div>
-          <div className="flex justify-end gap-3 pt-3 border-t border-slate-800">
-            <button
-              onClick={() => setRenameTarget(null)}
-              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold"
-            >
+        <form onSubmit={handleRename} className="space-y-4">
+          {renameError && <AlertBanner tone="error">{renameError}</AlertBanner>}
+          <Input
+            label="Key Name"
+            required
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+          />
+          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--nc-border-subtle)]">
+            <Button variant="secondary" size="sm" onClick={() => setRenameTarget(null)}>
               Cancel
-            </button>
-            <button
-              onClick={handleRename}
-              className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500"
-            >
+            </Button>
+            <Button type="submit" variant="primary" size="sm" loading={renaming} disabled={!newName.trim()}>
               Save Name
-            </button>
+            </Button>
           </div>
-        </div>
-      </Modal>
+        </form>
+      </Dialog>
+
+      <ConfirmDialog
+        isOpen={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        title="Delete SSH Key"
+        description={`Remove "${deleteTarget?.name}" from your account? Existing running instances retain keys already provisioned in authorized_keys.`}
+        confirmLabel="Delete Key"
+        loading={deleting}
+        error={deleteError}
+      />
     </div>
   );
 };

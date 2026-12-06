@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { planLinkPath } from '../lib/aiRoutes';
+import { MessageContent } from '../components/ai/MessageContent';
 import {
   AIAssistantMessage,
   AIAssistantActionProposal,
@@ -337,19 +338,19 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ onNavigate }) => {
       <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 mb-4 backdrop-blur shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-purple-600 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-purple-500/20">
+            <div className="w-9 h-9 rounded-[8px] bg-[var(--nc-primary)] flex items-center justify-center text-[var(--nc-primary-text)]">
               <Bot className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-white tracking-tight">AI DevOps Assistant</h1>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center gap-1">
+                <h1 className="text-[16px] font-semibold text-white tracking-tight">AI Cloud Assistant</h1>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-[6px] bg-[var(--nc-info-bg)] text-[var(--nc-info)] border border-[var(--nc-info-border)] flex items-center gap-1">
                   <Sparkles className="w-3 h-3" />
                   OpenRouter
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                Container provisioning copilot and platform technical support powered by OpenRouter LLMs.
+                Advisory copilot and plan composer. Recommendations never mutate infrastructure until approved in AI Cloud Agent.
               </p>
             </div>
           </div>
@@ -523,8 +524,12 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ onNavigate }) => {
                 )}
 
                 {/* Body Formatted */}
-                <div className="prose prose-invert prose-xs max-w-none space-y-2 whitespace-pre-wrap font-sans">
-                  {msg.content}
+                <div className="max-w-none">
+                  {isUser ? (
+                    <div className="whitespace-pre-wrap font-sans text-[13px]">{msg.content}</div>
+                  ) : (
+                    <MessageContent content={msg.content} />
+                  )}
                 </div>
 
                 {/* Action Proposal Card (e.g. Container Creation) */}
@@ -628,7 +633,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ onNavigate }) => {
                       <button
                         onClick={() => handleReviewPlan(msg)}
                         disabled={executingMessageId === msg.id}
-                        className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white text-xs font-semibold shadow-md shadow-purple-500/20 transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-4 py-1.5 rounded-[6px] bg-[var(--nc-primary)] hover:bg-[var(--nc-primary-hover)] text-[var(--nc-primary-text)] text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                       >
                         {executingMessageId === msg.id ? (
                           <>

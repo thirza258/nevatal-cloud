@@ -71,6 +71,7 @@ import {
   WorkflowStateBadge,
   parseUIComponents,
 } from '../../components/orchestrator/ChatBits';
+import { MessageContent } from '../../components/ai/MessageContent';
 
 interface AICloudAgentProps {
   /** From `/dashboard/ai/conversations/<id>` (or the legacy in-memory route param). */
@@ -884,7 +885,9 @@ export const AICloudAgent: React.FC<AICloudAgentProps> = ({ conversationId, onNa
                       isUser ? 'bg-zinc-800 text-white border-zinc-700' : 'bg-zinc-900/60 border-zinc-800 text-zinc-200'
                     }`}
                   >
-                    <div className="whitespace-pre-wrap break-words font-sans">{msg.content}</div>
+                    <div className="whitespace-pre-wrap break-words font-sans">
+                      {isUser ? msg.content : <MessageContent content={msg.content} />}
+                    </div>
                   </div>
                   {!isUser && ui && (
                     <div className="space-y-2.5">
