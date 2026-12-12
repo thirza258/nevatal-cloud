@@ -93,6 +93,24 @@ type Config struct {
 	OpenRouterModel    string
 	OpenRouterBaseURL  string
 
+	// Advanced Infrastructure Academy. Lab environments are isolated from the
+	// production tenant pool; the Proxmox provisioner clones approved academy
+	// templates on AcademyNode.
+	AcademyEnabled           bool
+	AcademyLabProvider       string // auto | simulation | proxmox
+	AcademyNode              string
+	AcademyTemplateVMID      int
+	AcademyStorage           string
+	AcademyMaxConcurrentLabs int
+	AcademyMaxCPU            int
+	AcademyMaxMemoryMB       int
+	AcademyMaxDiskGB         int
+	AcademySessionHours      int
+	AcademyIdleMinutes       int
+	AcademyJanitorInterval   time.Duration
+	AcademyTerminalTTL       time.Duration
+	AcademyMaxTerminalLine   int
+
 	// Nevatal Domains: customers publish one port of a VM at
 	// https://<subdomain>.<PublicDomainRoot>; nevatal-edge proxies the traffic.
 	PublicDomainRoot     string         // PUBLIC_DOMAIN_ROOT, e.g. nevatal.id; empty = feature disabled
@@ -268,10 +286,56 @@ func Load() *Config {
 	cfg.OpenRouterModel = getEnv("OPENROUTER_DEFAULT_MODEL", "openai/gpt-4o-mini")
 	cfg.OpenRouterBaseURL = getEnv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 
+	cfg.loadAcademy()
 	cfg.loadDomains()
 	cfg.loadOrchestrator()
 
 	return cfg
+}
+
+// loadAcademy reads the academy laboratory governance settings.
+func (c *Config) loadAcademy() {
+	c.AcademyEnabled = getBool("ACADEMY_ENABLED", true)
+	c.AcademyLabProvider = getEnv("ACADEMY_LAB_PROVIDER", "auto")
+	switch c.AcademyLabProvider {
+	case "auto", "simulation", "proxmox":
+	default:
+		c.AcademyLabProvider = "auto"
+		c.warn("ACADEMY_LAB_PROVIDER=%q is not auto, simulation or proxmox; using auto", c.AcademyLabProvider)
+	}
+	c.AcademyNode = getEnv("ACADEMY_NODE", "")
+	c.AcademyTemplateVMID = getInt("ACADEMY_TEMPLATE_VMID", 9000)
+	c.AcademyStorage = getEnv("ACADEMY_STORAGE", c.ProxmoxStorage)
+	c.AcademyMaxConcurrentLabs = getInt("ACADEMY_MAX_CONCURRENT_LABS", 2)
+	c.AcademyMaxCPU = getInt("ACADEMY_MAX_CPU", 4)
+	c.AcademyMaxMemoryMB = getInt("ACADEMY_MAX_MEMORY_MB", 8192)
+	c.AcademyMaxDiskGB = getInt("ACADEMY_MAX_DISK_GB", 40)
+	c.AcademySessionHours = getInt("ACADEMY_SESSION_HOURS", 4)
+	c.AcademyIdleMinutes = getInt("ACADEMY_IDLE_MINUTES", 20)
+	c.AcademyJanitorInterval = time.Duration(getInt("ACADEMY_JANITOR_SECONDS", 60)) * time.Second
+	if c.AcademyJanitorInterval < 10*time.Second {
+		c.AcademyJanitorInterval = 10 * time.Second
+	}
+	c.AcademyTerminalTTL = time.Duration(getInt("ACADEMY_TERMINAL_TOKEN_SECONDS", 600)) * time.Second
+	if c.AcademyTerminalTTL > 15*time.Minute {
+		c.AcademyTerminalTTL = 15 * time.Minute
+	}
+	c.AcademyMaxTerminalLine = getInt("ACADEMY_MAX_TERMINAL_LINE", 4096)
+	if c.AcademyMaxTerminalLine < 256 {
+		c.AcademyMaxTerminalLine = 256
+	}
+	if c.AcademyEnabled && !c.ProxmoxMock && c.AcademyNode == "" && (c.AcademyLabProvider == "auto" || c.AcademyLabProvider == "proxmox") {
+		c.warn("ACADEMY_NODE is not set; real academy lab VMs are disabled and simulation labs are used. Set a dedicated academy node or ACADEMY_LAB_PROVIDER=simulation.")
+	}
+}
+
+// AcademyUsesProxmox reports whether real lab VMs are provisioned. In demo
+// mode the simulated hypervisor is always used.
+func (c *Config) AcademyUsesProxmox() bool {
+	if !c.AcademyEnabled || c.ProxmoxMock || c.DemoMode || c.AcademyNode == "" {
+		return false
+	}
+	return c.AcademyLabProvider == "proxmox" || c.AcademyLabProvider == "auto"
 }
 
 // loadOrchestrator reads the execution engine and job durability settings.

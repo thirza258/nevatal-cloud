@@ -1,5 +1,6 @@
 import {
   Activity,
+  Award,
   Bot,
   Code,
   Container,
@@ -9,6 +10,7 @@ import {
   FileText,
   Gamepad2,
   Globe,
+  GraduationCap,
   HardDrive,
   Key,
   Layers,
@@ -49,6 +51,30 @@ export function getCustomerNavGroups(config: SystemConfig): NavGroup[] {
       id: 'overview',
       label: 'OVERVIEW',
       items: [{ label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard }],
+    },
+    {
+      id: 'academy',
+      label: 'ACADEMY',
+      items: [
+        {
+          label: 'Academy',
+          path: '/dashboard/academy',
+          icon: GraduationCap,
+          matchPrefixes: [
+            '/dashboard/academy/courses',
+            '/dashboard/academy/learning-paths',
+            '/dashboard/academy/learn',
+          ],
+        },
+        {
+          label: 'My Labs',
+          path: '/dashboard/academy/environments',
+          icon: Terminal,
+          matchPrefixes: ['/dashboard/academy/labs'],
+        },
+        { label: 'Certifications', path: '/dashboard/academy/certificates', icon: Award },
+        { label: 'AI Tutor', path: '/dashboard/academy/tutor', icon: Sparkles },
+      ],
     },
     {
       id: 'compute',
@@ -117,6 +143,12 @@ export function getAdminNavGroups(config: SystemConfig): NavGroup[] {
       label: 'OVERVIEW',
       items: [
         { label: 'Admin Dashboard', path: '/admin', icon: Shield },
+        {
+          label: 'Academy Admin',
+          path: '/admin/academy',
+          icon: GraduationCap,
+          matchPrefixes: ['/admin/academy/'],
+        },
         {
           label: 'Observability',
           path: '/admin/observability',
@@ -191,6 +223,12 @@ const ROUTE_BREADCRUMBS: Record<string, BreadcrumbSegment[]> = {
   ],
   '/dashboard/ssh-keys': [{ label: 'Compute', path: '/dashboard/instances' }, { label: 'SSH Keys' }],
   '/dashboard/resources': [{ label: 'Compute', path: '/dashboard/instances' }, { label: 'Cloud Resources' }],
+  '/dashboard/academy': [{ label: 'Academy' }],
+  '/dashboard/academy/courses': [{ label: 'Academy', path: '/dashboard/academy' }, { label: 'Courses' }],
+  '/dashboard/academy/learning-paths': [{ label: 'Academy', path: '/dashboard/academy' }, { label: 'Learning Paths' }],
+  '/dashboard/academy/environments': [{ label: 'Academy', path: '/dashboard/academy' }, { label: 'My Labs' }],
+  '/dashboard/academy/certificates': [{ label: 'Academy', path: '/dashboard/academy' }, { label: 'Certifications' }],
+  '/dashboard/academy/tutor': [{ label: 'Academy', path: '/dashboard/academy' }, { label: 'AI Tutor' }],
   '/dashboard/apps': [{ label: 'Platform Services' }, { label: 'Applications' }],
   '/dashboard/apps/new': [
     { label: 'Platform Services' },
@@ -244,6 +282,7 @@ const ROUTE_BREADCRUMBS: Record<string, BreadcrumbSegment[]> = {
   '/dashboard/usage': [{ label: 'Account' }, { label: 'Usage & Quotas' }],
   '/dashboard/activity': [{ label: 'Account' }, { label: 'Activity Log' }],
   '/admin': [{ label: 'Admin', path: '/admin' }, { label: 'Admin Dashboard' }],
+  '/admin/academy': [{ label: 'Admin', path: '/admin' }, { label: 'Academy Administration' }],
   '/admin/observability': [{ label: 'Admin', path: '/admin' }, { label: 'Observability' }],
   '/admin/users': [{ label: 'Admin', path: '/admin' }, { label: 'Users & Quotas' }],
   '/admin/instances': [{ label: 'Admin', path: '/admin' }, { label: 'All Instances' }],

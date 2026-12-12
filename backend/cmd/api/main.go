@@ -90,6 +90,7 @@ func main() {
 	networkRepo := repository.NewNetworkRepository(db)
 	loadBalancerRepo := repository.NewLoadBalancerRepository(db)
 	developerRepo := repository.NewDeveloperRepository(db)
+	academyRepo := repository.NewAcademyRepository(db)
 
 	// 5. Use cases (business logic)
 	auditUC := usecase.NewAuditUsecase(auditRepo)
@@ -145,6 +146,12 @@ func main() {
 	networkUC := usecase.NewNetworkUsecase(networkRepo, instanceRepo)
 	loadBalancerUC := usecase.NewLoadBalancerUsecase(loadBalancerRepo, instanceRepo, secretCipher)
 	developerUC := usecase.NewDeveloperUsecase(developerRepo, secretCipher)
+	academyUC := usecase.NewAcademyUsecase(academyRepo, userRepo, auditUC, cfg, tx)
+	academyLabsUC := usecase.NewAcademyLabsUsecase(academyRepo, cfg, auditUC, pveClient)
+	academyLabsUC.SetCloudIntegration(instanceRepo, nodeRepo, templateRepo)
+	academyAssessmentUC := usecase.NewAcademyAssessmentUsecase(academyRepo, userRepo, auditUC)
+	academyTutorUC := usecase.NewAcademyTutorUsecase(academyRepo, cfg)
+	academyAdminUC := usecase.NewAcademyAdminUsecase(academyRepo, userRepo, auditUC)
 	orchUC := usecase.NewOrchestratorUsecase(tx, usecase.OrchestratorRepos{
 		Orch:           orchRepo,
 		Agent:          aiAgentRepo,
@@ -252,6 +259,11 @@ func main() {
 	databaseUC.StartBackups(monitorCtx)
 	log.Printf("Managed databases: automatic backup cadence %s", cfg.OrchDBBackupInterval)
 	notificationUC.StartRetention(monitorCtx, cfg.NotificationRetention)
+	go academyLabsUC.StartJanitor(monitorCtx)
+	log.Printf("Academy laboratories: janitor every %s, provider %s, max %d concurrent lab(s) per learner", cfg.AcademyJanitorInterval, cfg.AcademyLabProvider, cfg.AcademyMaxConcurrentLabs)
+	if err := academyUC.SeedCatalog(context.Background()); err != nil {
+		log.Printf("Warning: academy catalog seed: %v", err)
+	}
 	if cfg.NotificationRetention > 0 {
 		log.Printf("Notifications: retention %s", cfg.NotificationRetention)
 	}
@@ -319,6 +331,12 @@ func main() {
 		Network:       networkUC,
 		LoadBalancer:  loadBalancerUC,
 		Developer:     developerUC,
+
+		Academy:            academyUC,
+		AcademyLabs:        academyLabsUC,
+		AcademyAssessments: academyAssessmentUC,
+		AcademyTutor:       academyTutorUC,
+		AcademyAdmin:       academyAdminUC,
 
 		Orchestrator: orchUC,
 		Streams:      streamCtx,

@@ -1,0 +1,26 @@
+-- 000012_academy.down.sql
+DROP TABLE IF EXISTS academy_lab_usage;
+DROP TABLE IF EXISTS academy_lab_quotas;
+DROP TABLE IF EXISTS academy_instructors;
+DROP TABLE IF EXISTS user_certifications;
+DROP TABLE IF EXISTS certifications;
+DROP TABLE IF EXISTS assessment_submissions;
+DROP TABLE IF EXISTS assessment_questions;
+DROP TABLE IF EXISTS assessments;
+DROP TABLE IF EXISTS lab_assessments;
+DROP TABLE IF EXISTS lab_checkpoints;
+DROP TABLE IF EXISTS lab_submissions;
+DROP TABLE IF EXISTS lab_resources;
+DROP TABLE IF EXISTS lab_sessions;
+DROP TABLE IF EXISTS learning_progress;
+DROP TABLE IF EXISTS course_enrollments;
+DROP TABLE IF EXISTS lab_tasks;
+DROP TABLE IF EXISTS lesson_content_blocks;
+ALTER TABLE IF EXISTS lab_definitions DROP CONSTRAINT IF EXISTS fk_lab_definitions_lesson;
+DROP TABLE IF EXISTS lessons;
+DROP TABLE IF EXISTS lab_definitions;
+DROP TABLE IF EXISTS course_modules;
+DROP TABLE IF EXISTS course_prerequisites;
+DROP TABLE IF EXISTS courses;
+DROP TABLE IF EXISTS learning_paths;
+DROP TABLE IF EXISTS academy_schools;

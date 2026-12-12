@@ -49,6 +49,13 @@ type RouterParams struct {
 	LoadBalancer  *usecase.LoadBalancerUsecase
 	Developer     *usecase.DeveloperUsecase
 
+	// Advanced Infrastructure Academy
+	Academy            *usecase.AcademyUsecase
+	AcademyLabs        *usecase.AcademyLabsUsecase
+	AcademyAssessments *usecase.AcademyAssessmentUsecase
+	AcademyTutor       *usecase.AcademyTutorUsecase
+	AcademyAdmin       *usecase.AcademyAdminUsecase
+
 	// Orchestrator serves plans, approvals and executions (/ai/plans,
 	// /ai/executions, /ai/tools).
 	Orchestrator *usecase.OrchestratorUsecase
@@ -109,12 +116,18 @@ func SetupRouter(p RouterParams) *gin.Engine {
 	netHandler := handler.NewNetworkHandler(p.Network)
 	lbHandler := handler.NewLoadBalancerHandler(p.LoadBalancer)
 	devHandler := handler.NewDeveloperHandler(p.Developer)
+	academyHandler := handler.NewAcademyHandler(p.Academy, p.AcademyLabs, p.AcademyAssessments, p.AcademyTutor, p.AcademyAdmin, p.Cfg)
 
 	// API v1 group
 	v1 := router.Group("/api/v1")
 	{
 		// OpenAPI Specification
 		v1.GET("/openapi.json", devHandler.GetOpenAPISpec)
+
+		// Academy terminal gateway. Authentication is the short-lived,
+		// session-scoped token carried in the WebSocket subprotocol, so the
+		// browser WebSocket API does not need an Authorization header.
+		v1.GET("/academy/labs/sessions/:id/terminal/ws", academyHandler.TerminalWebSocket)
 
 		// Authentication endpoints
 		auth := v1.Group("/auth")
@@ -568,6 +581,76 @@ func SetupRouter(p RouterParams) *gin.Engine {
 				lbs.GET("/:id/metrics", lbHandler.GetMetrics)
 			}
 
+			// Advanced Infrastructure Academy
+			academy := protected.Group("/academy")
+			{
+				academy.GET("/schools", academyHandler.ListSchools)
+				academy.GET("/learning-paths", academyHandler.ListLearningPaths)
+				academy.GET("/courses", academyHandler.ListCourses)
+				academy.GET("/courses/:id", academyHandler.GetCourse)
+				academy.POST("/courses/:id/enroll", academyHandler.Enroll)
+				academy.GET("/courses/:id/lessons", academyHandler.CourseLessons)
+				academy.GET("/courses/:id/progress", academyHandler.CourseProgress)
+				academy.POST("/courses/:id/rating", academyHandler.CreateCourseRating)
+				academy.GET("/enrollments", academyHandler.MyEnrollments)
+				academy.GET("/progress", academyHandler.MyProgress)
+				academy.GET("/dashboard", academyHandler.Dashboard)
+
+				academy.GET("/lessons/:id", academyHandler.GetLesson)
+				academy.POST("/lessons/:id/complete", academyHandler.CompleteLesson)
+
+				academy.GET("/labs", academyHandler.ListLabs)
+				academy.GET("/labs/sessions", academyHandler.ListLabSessions)
+				academy.GET("/labs/sessions/:id", academyHandler.GetLabSession)
+				academy.POST("/labs/sessions/:id/submit", academyHandler.SubmitLab)
+				academy.POST("/labs/sessions/:id/reset", academyHandler.ResetLab)
+				academy.POST("/labs/sessions/:id/stop", academyHandler.StopLab)
+				academy.GET("/labs/sessions/:id/terminal", academyHandler.TerminalInfo)
+				academy.GET("/labs/sessions/:id/diagnostics", academyHandler.LabDiagnostics)
+				academy.GET("/labs/sessions/:id/metrics", academyHandler.EnvironmentMetrics)
+				academy.GET("/labs/:id", academyHandler.GetLab)
+				academy.POST("/labs/:id/start", academyHandler.StartLab)
+				academy.POST("/labs/:id/launch", academyHandler.StartLab)
+				academy.GET("/labs/sessions/:id/checkpoints", academyHandler.ListCheckpoints)
+				academy.POST("/labs/sessions/:id/checkpoints", academyHandler.CreateCheckpoint)
+				academy.POST("/labs/sessions/:id/checkpoints/:checkpoint_id/restore", academyHandler.RestoreCheckpoint)
+				academy.DELETE("/labs/sessions/:id/checkpoints/:checkpoint_id", academyHandler.DeleteCheckpoint)
+
+				// My Learning Environments: shared cloud resources created by courses.
+				academy.GET("/my-environments", academyHandler.MyEnvironments)
+				academy.GET("/my-environments/:id", academyHandler.GetMyEnvironment)
+				academy.POST("/my-environments/:id/extend", academyHandler.ExtendEnvironment)
+				academy.POST("/my-environments/:id/restart", academyHandler.RestartEnvironment)
+				academy.POST("/my-environments/:id/terminate", academyHandler.TerminateEnvironment)
+				academy.POST("/my-environments/:id/convert", academyHandler.ConvertEnvironment)
+				academy.GET("/my-environments/:id/metrics", academyHandler.EnvironmentMetrics)
+
+				// Addendum aliases for the lab-session lifecycle.
+				academy.GET("/lab-sessions/:id", academyHandler.GetLabSession)
+				academy.POST("/lab-sessions/:id/validate", academyHandler.SubmitLab)
+				academy.POST("/lab-sessions/:id/reset", academyHandler.ResetLab)
+				academy.POST("/lab-sessions/:id/terminate", academyHandler.StopLab)
+
+				academy.GET("/quota", academyHandler.LabQuota)
+				academy.GET("/usage", academyHandler.LabUsage)
+
+				academy.GET("/assessments", academyHandler.ListAssessments)
+				academy.GET("/assessments/:id", academyHandler.GetAssessment)
+				academy.POST("/assessments/:id/submit", academyHandler.SubmitAssessment)
+				academy.GET("/assessments/:id/results", academyHandler.AssessmentResults)
+
+				academy.GET("/certifications", academyHandler.ListCertifications)
+				academy.GET("/certifications/:id", academyHandler.GetCertification)
+				academy.POST("/certifications/:id/claim", academyHandler.ClaimCertificate)
+				academy.GET("/certificates/me", academyHandler.MyCertificates)
+				academy.GET("/certificates/verify", academyHandler.VerifyCertificate)
+
+				academy.POST("/tutor/chat", academyHandler.TutorChat)
+				academy.POST("/tutor/context", academyHandler.TutorContext)
+				academy.GET("/tutor/hints", academyHandler.TutorHints)
+				academy.POST("/tutor/classify-command", academyHandler.ClassifyCommand)
+			}
+
 			// Developer API Keys
 			apiKeys := protected.Group("/api-keys")
 			apiKeys.Use(middleware.RequireScope("api_keys"))
@@ -591,6 +674,73 @@ func SetupRouter(p RouterParams) *gin.Engine {
 				webhooks.POST("/:id/rotate-secret", devHandler.RotateSecret)
 				webhooks.POST("/:id/ping", devHandler.TestPing)
 			}
+		}
+
+		// Academy administrators and instructors (course builder)
+		academyAdmin := v1.Group("/admin/academy")
+		academyAdmin.Use(middleware.AuthRequired(p.Auth, p.Developer, p.Cfg.CookieSecure), middleware.AcademyStaffRequired(p.Academy, ""))
+		{
+			academyAdmin.GET("/schools", academyHandler.AdminListSchools)
+			academyAdmin.POST("/schools", academyHandler.AdminCreateSchool)
+			academyAdmin.PATCH("/schools/:id", academyHandler.AdminUpdateSchool)
+			academyAdmin.DELETE("/schools/:id", academyHandler.AdminDeleteSchool)
+
+			academyAdmin.GET("/paths", academyHandler.AdminListPaths)
+			academyAdmin.POST("/paths", academyHandler.AdminCreatePath)
+			academyAdmin.PATCH("/paths/:id", academyHandler.AdminUpdatePath)
+			academyAdmin.DELETE("/paths/:id", academyHandler.AdminDeletePath)
+
+			academyAdmin.GET("/courses", academyHandler.AdminListCourses)
+			academyAdmin.POST("/courses", academyHandler.AdminCreateCourse)
+			academyAdmin.GET("/courses/:id", academyHandler.AdminGetCourse)
+			academyAdmin.PATCH("/courses/:id", academyHandler.AdminUpdateCourse)
+			academyAdmin.DELETE("/courses/:id", academyHandler.AdminDeleteCourse)
+			academyAdmin.POST("/courses/:id/prerequisites", academyHandler.AdminAddPrerequisite)
+			academyAdmin.DELETE("/courses/:id/prerequisites/:prerequisite_id", academyHandler.AdminRemovePrerequisite)
+			academyAdmin.GET("/courses/:id/enrollments", academyHandler.AdminListEnrollments)
+
+			academyAdmin.POST("/modules", academyHandler.AdminCreateModule)
+			academyAdmin.PATCH("/modules/:id", academyHandler.AdminUpdateModule)
+			academyAdmin.DELETE("/modules/:id", academyHandler.AdminDeleteModule)
+
+			academyAdmin.POST("/lessons", academyHandler.AdminCreateLesson)
+			academyAdmin.PATCH("/lessons/:id", academyHandler.AdminUpdateLesson)
+			academyAdmin.DELETE("/lessons/:id", academyHandler.AdminDeleteLesson)
+
+			academyAdmin.GET("/labs", academyHandler.AdminListLabs)
+			academyAdmin.POST("/labs", academyHandler.AdminCreateLab)
+			academyAdmin.GET("/labs/:id", academyHandler.AdminGetLab)
+			academyAdmin.PATCH("/labs/:id", academyHandler.AdminUpdateLab)
+			academyAdmin.DELETE("/labs/:id", academyHandler.AdminDeleteLab)
+			academyAdmin.POST("/lab-tasks", academyHandler.AdminCreateLabTask)
+			academyAdmin.PATCH("/lab-tasks/:id", academyHandler.AdminUpdateLabTask)
+			academyAdmin.DELETE("/lab-tasks/:id", academyHandler.AdminDeleteLabTask)
+
+			academyAdmin.GET("/assessments", academyHandler.AdminListAssessments)
+			academyAdmin.POST("/assessments", academyHandler.AdminCreateAssessment)
+			academyAdmin.PATCH("/assessments/:id", academyHandler.AdminUpdateAssessment)
+			academyAdmin.DELETE("/assessments/:id", academyHandler.AdminDeleteAssessment)
+
+			academyAdmin.POST("/certifications", academyHandler.AdminCreateCertification)
+			academyAdmin.PATCH("/certifications/:id", academyHandler.AdminUpdateCertification)
+			academyAdmin.DELETE("/certifications/:id", academyHandler.AdminDeleteCertification)
+
+			academyAdmin.GET("/instructors", middleware.AdminOnly(), academyHandler.AdminListInstructors)
+			academyAdmin.POST("/instructors", middleware.AdminOnly(), academyHandler.AdminCreateInstructor)
+			academyAdmin.PATCH("/instructors/:id", middleware.AdminOnly(), academyHandler.AdminUpdateInstructor)
+			academyAdmin.DELETE("/instructors/:id", middleware.AdminOnly(), academyHandler.AdminDeleteInstructor)
+
+			academyAdmin.GET("/sessions", academyHandler.AdminListSessions)
+			academyAdmin.GET("/lab-submissions", academyHandler.AdminListLabSubmissions)
+			academyAdmin.GET("/assessment-submissions", academyHandler.AdminListAssessmentSubmissions)
+			academyAdmin.GET("/certificates", middleware.AdminOnly(), academyHandler.AdminListCertificates)
+			academyAdmin.POST("/certificates/issue", middleware.AdminOnly(), academyHandler.AdminIssueCertificate)
+			academyAdmin.POST("/certificates/:id/revoke", middleware.AdminOnly(), academyHandler.AdminRevokeCertificate)
+
+			academyAdmin.GET("/quotas", middleware.AdminOnly(), academyHandler.AdminQuotas)
+			academyAdmin.PUT("/quotas/:user_id", middleware.AdminOnly(), academyHandler.AdminUpdateQuota)
+			academyAdmin.GET("/analytics", middleware.AdminOnly(), academyHandler.AdminAnalytics)
+			academyAdmin.POST("/seed", middleware.AdminOnly(), academyHandler.AdminReseed)
 		}
 
 		// Authenticated administrator endpoints

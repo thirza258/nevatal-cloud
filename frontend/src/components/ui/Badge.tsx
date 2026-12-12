@@ -72,6 +72,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
     case 'active':
     case 'connected':
     case 'resolved':
+    case 'passed':
+    case 'ready':
       tone = 'success';
       Icon = CheckCircle2;
       dotColor = 'bg-[var(--nc-success)]';

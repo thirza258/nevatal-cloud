@@ -129,6 +129,34 @@ const AdminObservability = lazy(() =>
   import('./pages/admin/AdminObservability').then((m) => ({ default: m.AdminObservability }))
 );
 
+// Advanced Infrastructure Academy
+const AcademyDashboardPage = lazy(() =>
+  import('./pages/academy/AcademyDashboardPage').then((m) => ({ default: m.AcademyDashboardPage }))
+);
+const CourseCatalogPage = lazy(() =>
+  import('./pages/academy/CourseCatalogPage').then((m) => ({ default: m.CourseCatalogPage }))
+);
+const CourseDetailPage = lazy(() =>
+  import('./pages/academy/CourseDetailPage').then((m) => ({ default: m.CourseDetailPage }))
+);
+const LearningPathsPage = lazy(() =>
+  import('./pages/academy/LearningPathsPage').then((m) => ({ default: m.LearningPathsPage }))
+);
+const LearnPage = lazy(() => import('./pages/academy/LearnPage').then((m) => ({ default: m.LearnPage })));
+const LabPage = lazy(() => import('./pages/academy/LabPage').then((m) => ({ default: m.LabPage })));
+const MyEnvironmentsPage = lazy(() =>
+  import('./pages/academy/MyEnvironmentsPage').then((m) => ({ default: m.MyEnvironmentsPage }))
+);
+const CertificatesPage = lazy(() =>
+  import('./pages/academy/CertificatesPage').then((m) => ({ default: m.CertificatesPage }))
+);
+const AcademyTutorPage = lazy(() =>
+  import('./pages/academy/AcademyTutorPage').then((m) => ({ default: m.AcademyTutorPage }))
+);
+const AdminAcademyPage = lazy(() =>
+  import('./pages/admin/AdminAcademy').then((m) => ({ default: m.AdminAcademyPage }))
+);
+
 /** Routing matches on the pathname only; any `?query`/`#hash` is left for the page to read. */
 const pathnameOf = (path: string): string => {
   const cut = path.search(/[?#]/);
@@ -241,6 +269,32 @@ export const App: React.FC = () => {
   return shellRoute(
     aiWorkspace ? AI_WORKSPACE_PATH : currentPath,
     <>
+      {/* Advanced Infrastructure Academy */}
+      {currentPath === '/dashboard/academy' && <AcademyDashboardPage onNavigate={handleNavigate} />}
+      {currentPath === '/dashboard/academy/courses' && <CourseCatalogPage onNavigate={handleNavigate} />}
+      {currentPath.startsWith('/dashboard/academy/courses/') && (
+        <CourseDetailPage
+          slug={decodeURIComponent(currentPath.replace('/dashboard/academy/courses/', '').split('/')[0])}
+          onNavigate={handleNavigate}
+        />
+      )}
+      {currentPath === '/dashboard/academy/learning-paths' && <LearningPathsPage onNavigate={handleNavigate} />}
+      {currentPath.startsWith('/dashboard/academy/learn/') && (
+        <LearnPage
+          courseSlug={decodeURIComponent(currentPath.replace('/dashboard/academy/learn/', '').split('/')[0])}
+          onNavigate={handleNavigate}
+        />
+      )}
+      {currentPath.startsWith('/dashboard/academy/labs/') && (
+        <LabPage
+          labSlug={decodeURIComponent(currentPath.replace('/dashboard/academy/labs/', '').split('/')[0])}
+          onNavigate={handleNavigate}
+        />
+      )}
+      {currentPath === '/dashboard/academy/environments' && <MyEnvironmentsPage onNavigate={handleNavigate} />}
+      {currentPath === '/dashboard/academy/certificates' && <CertificatesPage onNavigate={handleNavigate} />}
+      {currentPath === '/dashboard/academy/tutor' && <AcademyTutorPage onNavigate={handleNavigate} />}
+
       {/* Customer Compute Routes */}
       {currentPath === '/dashboard' && <Dashboard onNavigate={handleNavigate} />}
 
@@ -403,6 +457,9 @@ export const App: React.FC = () => {
       {currentPath === '/admin/nodes' && <AdminNodes />}
       {currentPath === '/admin/android/images' && <AdminAndroidImages />}
       {currentPath === '/admin/audit-logs' && <AdminAudit />}
+      {currentPath === '/admin/academy' && <AdminAcademyPage onNavigate={handleNavigate} />}
+      {currentPath === '/admin/academy/courses' && <AdminAcademyPage onNavigate={handleNavigate} initialTab="courses" />}
+      {currentPath === '/admin/academy/labs' && <AdminAcademyPage onNavigate={handleNavigate} initialTab="labs" />}
     </>
   );
 };
