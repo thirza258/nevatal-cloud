@@ -153,7 +153,7 @@ export const AdminAndroidImages: React.FC = () => {
             </div>
             <div>
               <h1 className="text-2xl font-bold text-white tracking-tight">Waydroid Image Registry</h1>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-zinc-400">
                 Manage system and vendor images, architecture compatibility, and tenant visibility
               </p>
             </div>
@@ -164,7 +164,7 @@ export const AdminAndroidImages: React.FC = () => {
           <button
             onClick={fetchImages}
             disabled={loading}
-            className="p-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-colors"
+            className="p-2 rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -179,9 +179,9 @@ export const AdminAndroidImages: React.FC = () => {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 overflow-hidden">
+      <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 overflow-hidden">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-950/80 text-slate-400 border-b border-slate-800 uppercase tracking-wider font-semibold">
+          <thead className="bg-zinc-950/80 text-zinc-400 border-b border-zinc-800 uppercase tracking-wider font-semibold">
             <tr>
               <th className="p-4">Image Name</th>
               <th className="p-4">Android Release</th>
@@ -191,12 +191,12 @@ export const AdminAndroidImages: React.FC = () => {
               <th className="p-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60 text-slate-300">
+          <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
             {images.map((img) => (
-              <tr key={img.id} className="hover:bg-slate-800/30 transition-colors">
+              <tr key={img.id} className="hover:bg-zinc-800/30 transition-colors">
                 <td className="p-4">
                   <div className="font-semibold text-white">{img.name}</div>
-                  <div className="text-[11px] text-slate-500 font-mono">{img.slug}</div>
+                  <div className="text-[11px] text-zinc-500 font-mono">{img.slug}</div>
                 </td>
                 <td className="p-4 font-mono text-emerald-400">Android {img.android_version}</td>
                 <td className="p-4">
@@ -215,7 +215,7 @@ export const AdminAndroidImages: React.FC = () => {
                         Published
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-medium border border-slate-700">
+                      <span className="px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 text-[10px] font-medium border border-zinc-700">
                         Unpublished
                       </span>
                     )}
@@ -230,21 +230,21 @@ export const AdminAndroidImages: React.FC = () => {
                   <div className="flex items-center justify-end gap-2">
                     <button
                       onClick={() => handleTogglePublish(img)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                      className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                       title={img.is_published ? 'Unpublish' : 'Publish'}
                     >
                       {img.is_published ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                     <button
                       onClick={() => handleVerify(img.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-slate-800 transition-colors"
+                      className="p-1.5 rounded-lg text-zinc-400 hover:text-blue-400 hover:bg-zinc-800 transition-colors"
                       title="Verify Checksum"
                     >
                       <Shield className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDelete(img.id)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-800 transition-colors"
+                      className="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition-colors"
                       title="Delete Image"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -262,41 +262,41 @@ export const AdminAndroidImages: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-lg p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-lg p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-4 max-h-[90vh] overflow-y-auto"
           >
             <h3 className="text-base font-semibold text-white">Register Waydroid System Image</h3>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Image Name</label>
+              <label className="text-xs text-zinc-300">Image Name</label>
               <input
                 type="text"
                 required
                 placeholder="e.g. LineageOS 20 (Android 13)"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500"
+                className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs focus:outline-none focus:border-purple-500"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs text-slate-300">Android Version</label>
+                <label className="text-xs text-zinc-300">Android Version</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. 13"
                   value={androidVersion}
                   onChange={(e) => setAndroidVersion(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500"
+                  className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs focus:outline-none focus:border-purple-500"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs text-slate-300">Architecture</label>
+                <label className="text-xs text-zinc-300">Architecture</label>
                 <select
                   value={architecture}
                   onChange={(e) => setArchitecture(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500"
+                  className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs focus:outline-none focus:border-purple-500"
                 >
                   <option value="x86_64">x86_64 (Intel / AMD)</option>
                   <option value="arm64">arm64 (AArch64)</option>
@@ -305,49 +305,49 @@ export const AdminAndroidImages: React.FC = () => {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">System Image URL / Path</label>
+              <label className="text-xs text-zinc-300">System Image URL / Path</label>
               <input
                 type="text"
                 required
                 placeholder="https://images.nevatal.id/waydroid/system.img"
                 value={systemImageUrl}
                 onChange={(e) => setSystemImageUrl(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500"
+                className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs focus:outline-none focus:border-purple-500"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Vendor Image URL / Path</label>
+              <label className="text-xs text-zinc-300">Vendor Image URL / Path</label>
               <input
                 type="text"
                 required
                 placeholder="https://images.nevatal.id/waydroid/vendor.img"
                 value={vendorImageUrl}
                 onChange={(e) => setVendorImageUrl(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500"
+                className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs focus:outline-none focus:border-purple-500"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">SHA256 Checksum</label>
+              <label className="text-xs text-zinc-300">SHA256 Checksum</label>
               <input
                 type="text"
                 required
                 placeholder="64-character hex hash"
                 value={checksum}
                 onChange={(e) => setChecksum(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs font-mono focus:outline-none focus:border-purple-500"
+                className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs font-mono focus:outline-none focus:border-purple-500"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs text-slate-300">Description</label>
+              <label className="text-xs text-zinc-300">Description</label>
               <textarea
                 rows={2}
                 placeholder="Short description of this build and compatibility notes..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500"
+                className="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-white text-xs focus:outline-none focus:border-purple-500"
               />
             </div>
 
@@ -355,7 +355,7 @@ export const AdminAndroidImages: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white"
+                className="px-3 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-white"
               >
                 Cancel
               </button>

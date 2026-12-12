@@ -132,7 +132,7 @@ export const AdminPlans: React.FC = () => {
             <HardDrive className="w-6 h-6 text-amber-400" />
             <span>Resource Plans</span>
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-zinc-400 mt-1">
             Configure preset vCPU, RAM, and Disk hardware tiers available in the instance wizard.
           </p>
         </div>
@@ -147,32 +147,32 @@ export const AdminPlans: React.FC = () => {
       </div>
 
       {/* Search Bar */}
-      <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-300 w-full sm:w-80">
-        <Search className="w-4 h-4 text-slate-500" />
+      <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-300 w-full sm:w-80">
+        <Search className="w-4 h-4 text-zinc-500" />
         <input
           type="text"
           placeholder="Filter plans..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="bg-transparent border-none outline-none text-white w-full placeholder:text-slate-500 text-xs"
+          className="bg-transparent border-none outline-none text-white w-full placeholder:text-zinc-500 text-xs"
         />
       </div>
 
       {/* Grid of Plans */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {loading ? (
-          <div className="col-span-full py-12 text-center text-slate-500 text-xs">
+          <div className="col-span-full py-12 text-center text-zinc-500 text-xs">
             Loading resource plans...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="col-span-full py-12 text-center text-slate-500 text-xs">
+          <div className="col-span-full py-12 text-center text-zinc-500 text-xs">
             No plans found matching your search.
           </div>
         ) : (
           filtered.map((plan) => (
             <div
               key={plan.id}
-              className="bg-slate-900 border border-slate-800 hover:border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between transition group shadow-sm"
+              className="bg-zinc-900 border border-zinc-800 hover:border-zinc-700/80 rounded-2xl p-5 flex flex-col justify-between transition group shadow-sm"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
@@ -182,25 +182,25 @@ export const AdminPlans: React.FC = () => {
                       Active
                     </span>
                   ) : (
-                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded-full">
+                    <span className="text-[10px] font-semibold text-zinc-400 bg-zinc-800/60 px-2 py-0.5 rounded-full">
                       Disabled
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-slate-400 min-h-[36px] line-clamp-2 mb-4">
+                <p className="text-xs text-zinc-400 min-h-[36px] line-clamp-2 mb-4">
                   {plan.description || 'Custom computing configuration'}
                 </p>
 
-                <div className="space-y-2 bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 text-xs mb-4">
+                <div className="space-y-2 bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-3 text-xs mb-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 flex items-center gap-1.5">
+                    <span className="text-zinc-500 flex items-center gap-1.5">
                       <Cpu className="w-3.5 h-3.5 text-blue-400" /> vCPU
                     </span>
                     <span className="font-semibold text-white font-mono">{plan.vcpus} Cores</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 flex items-center gap-1.5">
+                    <span className="text-zinc-500 flex items-center gap-1.5">
                       <Server className="w-3.5 h-3.5 text-purple-400" /> Memory
                     </span>
                     <span className="font-semibold text-white font-mono">
@@ -208,7 +208,7 @@ export const AdminPlans: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 flex items-center gap-1.5">
+                    <span className="text-zinc-500 flex items-center gap-1.5">
                       <HardDrive className="w-3.5 h-3.5 text-emerald-400" /> Storage
                     </span>
                     <span className="font-semibold text-white font-mono">{plan.disk_gb} GB SSD</span>
@@ -216,10 +216,10 @@ export const AdminPlans: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800/80">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-800/80">
                 <button
                   onClick={() => openEditModal(plan)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-semibold transition"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit</span>
@@ -245,31 +245,31 @@ export const AdminPlans: React.FC = () => {
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">Plan Name</label>
+            <label className="text-xs font-semibold text-zinc-300 block mb-1">Plan Name</label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Standard 2x"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">Description</label>
+            <label className="text-xs font-semibold text-zinc-300 block mb-1">Description</label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Recommended use case or target workload"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">vCPUs</label>
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">vCPUs</label>
               <input
                 type="number"
                 required
@@ -277,11 +277,11 @@ export const AdminPlans: React.FC = () => {
                 max={64}
                 value={vcpus}
                 onChange={(e) => setVCPUs(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">Memory (MB)</label>
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">Memory (MB)</label>
               <input
                 type="number"
                 required
@@ -289,39 +289,39 @@ export const AdminPlans: React.FC = () => {
                 step={512}
                 value={memoryMB}
                 onChange={(e) => setMemoryMB(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">Disk (GB)</label>
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">Disk (GB)</label>
               <input
                 type="number"
                 required
                 min={10}
                 value={diskGB}
                 onChange={(e) => setDiskGB(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
               />
             </div>
           </div>
 
           <div className="pt-2">
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-0"
+                className="rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-0"
               />
               <span>Enabled for instance creation</span>
             </label>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-800">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+              className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition"
             >
               Cancel
             </button>

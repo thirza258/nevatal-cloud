@@ -149,7 +149,7 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
             <Layers className="w-6 h-6 text-amber-400" />
             <span>Operating System Templates</span>
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-zinc-400 mt-1">
             Manage approved Proxmox VM base templates and cloud-init guest configurations.
           </p>
         </div>
@@ -158,7 +158,7 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
           {onNavigate && (
             <button
               onClick={() => onNavigate('/admin/isos')}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 text-xs font-semibold shadow-sm transition"
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs font-semibold shadow-sm transition"
               title="Upload and manage raw bootable ISO images (.iso / .img)"
             >
               <Disc className="w-4 h-4 text-indigo-400" />
@@ -200,22 +200,22 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
       </div>
 
       {/* Search Bar */}
-      <div className="flex items-center gap-3 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-300 w-full sm:w-80">
-        <Search className="w-4 h-4 text-slate-500" />
+      <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-zinc-300 w-full sm:w-80">
+        <Search className="w-4 h-4 text-zinc-500" />
         <input
           type="text"
           placeholder="Filter templates..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="bg-transparent border-none outline-none text-white w-full placeholder:text-slate-500 text-xs"
+          className="bg-transparent border-none outline-none text-white w-full placeholder:text-zinc-500 text-xs"
         />
       </div>
 
       {/* Templates Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950/60 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[11px]">
+            <thead className="bg-zinc-950/60 text-zinc-400 font-semibold border-b border-zinc-800 uppercase tracking-wider text-[11px]">
               <tr>
                 <th className="py-3.5 px-4">Template Name</th>
                 <th className="py-3.5 px-4">Distro / Version</th>
@@ -226,31 +226,31 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-slate-300">
+            <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="py-12 text-center text-zinc-500">
                     Loading templates...
                   </td>
                 </tr>
               ) : filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500">
+                  <td colSpan={7} className="py-12 text-center text-zinc-500">
                     No OS templates found matching your search.
                   </td>
                 </tr>
               ) : (
                 filtered.map((tmpl) => (
-                  <tr key={tmpl.id} className="hover:bg-slate-800/40 transition">
+                  <tr key={tmpl.id} className="hover:bg-zinc-800/40 transition">
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-white">{tmpl.name}</div>
-                      <div className="text-[11px] text-slate-400 line-clamp-1">
+                      <div className="text-[11px] text-zinc-400 line-clamp-1">
                         {tmpl.description || 'No description provided'}
                       </div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="capitalize font-medium text-slate-200">{tmpl.distribution}</span>
-                      <span className="text-slate-500 ml-1">({tmpl.version})</span>
+                      <span className="capitalize font-medium text-zinc-200">{tmpl.distribution}</span>
+                      <span className="text-zinc-500 ml-1">({tmpl.version})</span>
                     </td>
                     <td className="py-3.5 px-4 font-mono font-medium text-amber-400">
                       #{tmpl.proxmox_template_vmid}
@@ -261,12 +261,12 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
                           <CheckCircle2 className="w-3 h-3" /> Enabled
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded-md">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-400 bg-zinc-800/60 px-2 py-0.5 rounded-md">
                           <XCircle className="w-3 h-3" /> Disabled
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-400">
+                    <td className="py-3.5 px-4 font-mono text-zinc-400">
                       {tmpl.default_username}
                     </td>
                     <td className="py-3.5 px-4">
@@ -275,7 +275,7 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
                           Active
                         </span>
                       ) : (
-                        <span className="inline-block text-[11px] font-semibold text-slate-400 bg-slate-800/60 px-2 py-0.5 rounded-full">
+                        <span className="inline-block text-[11px] font-semibold text-zinc-400 bg-zinc-800/60 px-2 py-0.5 rounded-full">
                           Disabled
                         </span>
                       )}
@@ -284,7 +284,7 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openEditModal(tmpl)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition"
+                          className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition"
                           title="Edit Template"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -314,7 +314,7 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">
+            <label className="text-xs font-semibold text-zinc-300 block mb-1">
               Template Display Name
             </label>
             <input
@@ -323,19 +323,19 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Ubuntu Server 24.04 LTS"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
                 Distribution
               </label>
               <select
                 value={distribution}
                 onChange={(e) => setDistribution(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
               >
                 <option value="ubuntu">Ubuntu</option>
                 <option value="debian">Debian</option>
@@ -346,7 +346,7 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
                 Version Tag
               </label>
               <input
@@ -355,14 +355,14 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
                 value={version}
                 onChange={(e) => setVersion(e.target.value)}
                 placeholder="e.g. 24.04 LTS"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
                 Proxmox Template VMID
               </label>
               <input
@@ -371,11 +371,11 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
                 min={100}
                 value={proxmoxVMID}
                 onChange={(e) => setProxmoxVMID(Number(e.target.value))}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-slate-300 block mb-1">
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
                 Default SSH Username
               </label>
               <input
@@ -384,13 +384,13 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
                 value={defaultUsername}
                 onChange={(e) => setDefaultUsername(e.target.value)}
                 placeholder="e.g. ubuntu"
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono outline-none focus:border-amber-500 transition"
               />
             </div>
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">
+            <label className="text-xs font-semibold text-zinc-300 block mb-1">
               Description
             </label>
             <textarea
@@ -398,37 +398,37 @@ export const AdminTemplates: React.FC<AdminTemplatesProps> = ({ onNavigate }) =>
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief description for customers selecting this OS template"
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-xs text-white outline-none focus:border-amber-500 transition"
             />
           </div>
 
           <div className="flex items-center gap-6 pt-2">
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={cloudInitSupported}
                 onChange={(e) => setCloudInitSupported(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-0"
+                className="rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-0"
               />
               <span>Cloud-Init Supported</span>
             </label>
 
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={enabled}
                 onChange={(e) => setEnabled(e.target.checked)}
-                className="rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-0"
+                className="rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-0"
               />
               <span>Publicly Available</span>
             </label>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-800">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+              className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition"
             >
               Cancel
             </button>

@@ -4,24 +4,25 @@
   :root,
   [data-theme="dark"] {
     color-scheme: dark;
-    --nc-bg-app: #111827;
-    --nc-bg-surface: #182231;
-    --nc-bg-secondary: #202C3D;
-    --nc-bg-sidebar: #141E2C;
-    --nc-bg-elevated: #1D293B;
-    --nc-bg-hover: #263449;
-    --nc-text-primary: #F1F5F9;
-    --nc-text-secondary: #B8C4D3;
-    --nc-text-muted: #8493A7;
-    --nc-text-inverse: #111827;
-    --nc-border: #344256;
-    --nc-border-subtle: #263244;
-    --nc-border-strong: #475870;
-    --nc-primary: #60A5FA;
-    --nc-primary-hover: #3B82F6;
-    --nc-primary-text: #0B1220;
-    --nc-selection-bg: #263D5B;
-    --nc-selection-text: #F1F5F9;
+    /* Neutral zinc greys, matching the landing page. */
+    --nc-bg-app: #09090B;
+    --nc-bg-surface: #101012;
+    --nc-bg-secondary: #18181B;
+    --nc-bg-sidebar: #0B0B0D;
+    --nc-bg-elevated: #1A1A1D;
+    --nc-bg-hover: #27272A;
+    --nc-text-primary: #FAFAFA;
+    --nc-text-secondary: #D4D4D8;
+    --nc-text-muted: #A1A1AA;
+    --nc-text-inverse: #09090B;
+    --nc-border: #27272A;
+    --nc-border-subtle: #1F1F22;
+    --nc-border-strong: #3F3F46;
+    --nc-primary: #FAFAFA;
+    --nc-primary-hover: #E4E4E7;
+    --nc-primary-text: #09090B;
+    --nc-selection-bg: #27272A;
+    --nc-selection-text: #FAFAFA;
     --nc-success: #4ADE80;
     --nc-success-bg: rgba(22, 163, 74, 0.14);
     --nc-success-border: rgba(74, 222, 128, 0.28);

@@ -144,7 +144,7 @@ export const AdminISOs: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-5">
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-white">OS ISOs & Media Library</h1>
@@ -152,7 +152,7 @@ export const AdminISOs: React.FC = () => {
               Proxmox Storage
             </span>
           </div>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-sm text-zinc-400 mt-1">
             Upload verified operating system ISO images and control customer availability for bare-metal VM installs.
           </p>
         </div>
@@ -167,9 +167,9 @@ export const AdminISOs: React.FC = () => {
       </div>
 
       {/* ISO Table */}
-      <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl overflow-hidden">
+      <div className="bg-zinc-900/60 border border-zinc-800/80 rounded-xl overflow-hidden">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-950/60 text-slate-400 uppercase tracking-wider border-b border-slate-800 font-mono">
+          <thead className="bg-zinc-950/60 text-zinc-400 uppercase tracking-wider border-b border-zinc-800 font-mono">
             <tr>
               <th className="py-3 px-4">Distribution & Name</th>
               <th className="py-3 px-4">Version / Arch</th>
@@ -180,30 +180,30 @@ export const AdminISOs: React.FC = () => {
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60 text-slate-300">
+          <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
             {images.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-slate-500">
+                <td colSpan={7} className="py-8 text-center text-zinc-500">
                   No ISO images cataloged. Upload an ISO to enable customer custom installations.
                 </td>
               </tr>
             ) : (
               images.map((img) => (
-                <tr key={img.id} className="hover:bg-slate-800/30 transition">
+                <tr key={img.id} className="hover:bg-zinc-800/30 transition">
                   <td className="py-3 px-4 font-medium text-white flex items-center gap-2">
                     <Disc className="w-4 h-4 text-blue-400 flex-shrink-0" />
                     <div>
                       <div className="font-semibold">{img.name}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{img.filename}</div>
+                      <div className="text-[11px] font-mono text-zinc-500">{img.filename}</div>
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <span className="font-mono text-slate-200">{img.version}</span>
-                    <span className="ml-1 text-[10px] text-slate-500 font-mono">({img.architecture})</span>
+                    <span className="font-mono text-zinc-200">{img.version}</span>
+                    <span className="ml-1 text-[10px] text-zinc-500 font-mono">({img.architecture})</span>
                   </td>
                   <td className="py-3 px-4 font-mono">{formatBytes(img.file_size_bytes)}</td>
                   <td className="py-3 px-4">
-                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-400">
                       <span className="truncate max-w-[120px]">{img.sha256}</span>
                       <button
                         onClick={() => {
@@ -211,20 +211,20 @@ export const AdminISOs: React.FC = () => {
                           setCopiedSha(img.id);
                           setTimeout(() => setCopiedSha(null), 2000);
                         }}
-                        className="text-slate-500 hover:text-white"
+                        className="text-zinc-500 hover:text-white"
                         title="Copy SHA-256"
                       >
                         {copiedSha === img.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
                     </div>
                   </td>
-                  <td className="py-3 px-4 font-mono text-slate-400">{img.proxmox_volume}</td>
+                  <td className="py-3 px-4 font-mono text-zinc-400">{img.proxmox_volume}</td>
                   <td className="py-3 px-4">
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-medium uppercase border ${
                         img.visibility === 'published'
                           ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                          : 'bg-slate-800 text-slate-400 border-slate-700'
+                          : 'bg-zinc-800 text-zinc-400 border-zinc-700'
                       }`}
                     >
                       {img.visibility}
@@ -234,14 +234,14 @@ export const AdminISOs: React.FC = () => {
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         onClick={() => handleTogglePublish(img)}
-                        className="p-1 rounded text-slate-400 hover:text-blue-400 hover:bg-slate-800 transition cursor-pointer"
+                        className="p-1 rounded text-zinc-400 hover:text-blue-400 hover:bg-zinc-800 transition cursor-pointer"
                         title={img.visibility === 'published' ? 'Unpublish from customer catalog' : 'Publish to customer catalog'}
                       >
                         {img.visibility === 'published' ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                       <button
                         onClick={() => handleDelete(img.id)}
-                        className="p-1 rounded text-slate-400 hover:text-red-400 hover:bg-slate-800 transition cursor-pointer"
+                        className="p-1 rounded text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition cursor-pointer"
                         title="Delete ISO"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -257,8 +257,8 @@ export const AdminISOs: React.FC = () => {
 
       {/* Upload Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-6 max-w-lg w-full space-y-4">
+        <div className="fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 max-w-lg w-full space-y-4">
             <h2 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
               <Upload className="w-4 h-4 text-blue-400" />
               Upload Operating System ISO
@@ -267,36 +267,36 @@ export const AdminISOs: React.FC = () => {
             <form onSubmit={handleUpload} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Name</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">Name</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. AlmaLinux"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white"
+                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Version</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">Version</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g. 9.5"
                     value={version}
                     onChange={(e) => setVersion(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white"
+                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-white"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Category</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">Category</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white"
+                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-white"
                   >
                     <option value="Linux">Linux</option>
                     <option value="Windows">Windows</option>
@@ -305,11 +305,11 @@ export const AdminISOs: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Proxmox Storage</label>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">Proxmox Storage</label>
                   <select
                     value={proxmoxStorage}
                     onChange={(e) => setProxmoxStorage(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white"
+                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-white"
                   >
                     <option value="local">local (Default ISO storage)</option>
                     <option value="local-zfs">local-zfs</option>
@@ -318,24 +318,24 @@ export const AdminISOs: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Description</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">Description</label>
                 <input
                   type="text"
                   placeholder="e.g. Enterprise grade Linux distribution"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-white"
+                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Select ISO File</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">Select ISO File</label>
                 <input
                   type="file"
                   accept=".iso,.img"
                   required
                   onChange={(e) => setFile(e.target.files ? e.target.files[0] : null)}
-                  className="w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
+                  className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"
                 />
               </div>
 
@@ -343,7 +343,7 @@ export const AdminISOs: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs cursor-pointer"
+                  className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
