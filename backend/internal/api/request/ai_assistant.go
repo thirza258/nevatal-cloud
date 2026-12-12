@@ -13,6 +13,7 @@ type ChatRequestInput struct {
 	Model      string `json:"model"`
 	APIKey     string `json:"api_key"`
 	ActionOnly bool   `json:"action_only"`
+	Language   string `json:"language"`
 }
 
 func (r ChatRequestInput) ToUsecase() usecase.ChatRequestInput {

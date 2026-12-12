@@ -122,6 +122,7 @@ export const tutorChat = (input: {
   lab_id?: string;
   session_id?: string;
   history?: { role: string; content: string }[];
+  language?: string;
 }) => apiRequest<TutorResponse>('/academy/tutor/chat', { method: 'POST', body: JSON.stringify(input) });
 export const tutorContext = (input: { course_id?: string; lesson_id?: string; lab_id?: string; session_id?: string }) =>
   apiRequest<Record<string, unknown>>('/academy/tutor/context', { method: 'POST', body: JSON.stringify(input) });

@@ -19,6 +19,7 @@ import { apiRequest } from '../../lib/api';
 import { planLinkPath } from '../../lib/aiRoutes';
 import { MessageContent } from './MessageContent';
 import { AIAssistantMessage, AIAssistantChatResponse, AIAssistantExecuteResult } from '../../types';
+import { useLocale } from '../../i18n';
 
 interface AIAssistantWidgetProps {
   onNavigate: (path: string, param?: string) => void;
@@ -36,6 +37,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = (props) =>
   HIDDEN_ON.has(props.currentPath) ? null : <AIAssistantWidgetPanel {...props} />;
 
 const AIAssistantWidgetPanel: React.FC<AIAssistantWidgetProps> = ({ onNavigate }) => {
+  const { locale } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<AIAssistantMessage[]>([]);
   const [inputText, setInputText] = useState('');
@@ -110,6 +112,7 @@ const AIAssistantWidgetPanel: React.FC<AIAssistantWidgetProps> = ({ onNavigate }
         body: JSON.stringify({
           message: text,
           api_key: customKey,
+          language: locale,
         }),
       });
 

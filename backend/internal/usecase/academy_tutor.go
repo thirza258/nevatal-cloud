@@ -45,6 +45,8 @@ type TutorChatInput struct {
 	LabID     string         `json:"lab_id"`
 	SessionID *uuid.UUID     `json:"session_id"`
 	History   []TutorMessage `json:"history"`
+	// Language is the UI locale (en, id, zh, es, hi) for the answer.
+	Language string `json:"language"`
 }
 
 type TutorContextSummary struct {
@@ -103,7 +105,7 @@ func (s *AcademyTutorUsecase) Chat(ctx context.Context, userID uuid.UUID, input 
 		SuggestedCommands: []academy.ClassifiedCommand{},
 	}
 	response.Context = summarizeTutorContext(tc, diagnostics)
-	answer, model, fallback := s.generate(ctx, tc, mode, message, input.History)
+	answer, model, fallback := s.generate(ctx, tc, mode, message, input.Language, input.History)
 	response.Answer = answer
 	response.Model = model
 	response.Fallback = fallback
@@ -308,7 +310,7 @@ func passLabel(passed bool) string {
 	return "not passed"
 }
 
-func (s *AcademyTutorUsecase) generate(ctx context.Context, tc academy.TutorContext, mode, message string, history []TutorMessage) (string, string, bool) {
+func (s *AcademyTutorUsecase) generate(ctx context.Context, tc academy.TutorContext, mode, message, language string, history []TutorMessage) (string, string, bool) {
 	fallbackAnswer := academy.FallbackTutorAnswer(tc, mode, message)
 	if strings.TrimSpace(s.cfg.OpenRouterAPIKey) == "" {
 		return fallbackAnswer, "nevatal-offline-tutor", true
@@ -317,7 +319,10 @@ func (s *AcademyTutorUsecase) generate(ctx context.Context, tc academy.TutorCont
 	if model == "" {
 		model = "openai/gpt-4o-mini"
 	}
-	messages := []openRouterMessage{{Role: "system", Content: academy.TutorSystemPrompt()}}
+	messages := []openRouterMessage{
+		{Role: "system", Content: academy.TutorSystemPrompt()},
+		{Role: "system", Content: languageInstruction(language)},
+	}
 	for _, item := range history {
 		if item.Role != "user" && item.Role != "assistant" {
 			continue

@@ -3,6 +3,7 @@ import { useAuth } from './context/AuthContext';
 import { AppShell } from './components/layout/AppShell';
 import { FullPageFallback, PageFallback, RouteErrorBoundary } from './components/layout/RouteBoundary';
 import { AI_WORKSPACE_PATH, conversationIdFromPath, isAIWorkspacePath } from './lib/aiRoutes';
+import { stripLocalePrefix, useLocale, withLocalePrefix } from './i18n';
 
 // Public Landing Page stays in the entry chunk (first paint for most visitors).
 import { LandingPage } from './pages/LandingPage';
@@ -165,16 +166,15 @@ const pathnameOf = (path: string): string => {
 
 export const App: React.FC = () => {
   const { user, loading } = useAuth();
-  const [currentPath, setCurrentPath] = useState<string>(() => {
-    const pathname = window.location.pathname;
-    return pathname && pathname !== '' ? pathname : '/';
-  });
+  const { locale } = useLocale();
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    stripLocalePrefix(window.location.pathname || '/')
+  );
   const [param, setParam] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const handlePopState = () => {
-      const pathname = window.location.pathname;
-      setCurrentPath(pathname && pathname !== '' ? pathname : '/');
+      setCurrentPath(stripLocalePrefix(window.location.pathname || '/'));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -185,8 +185,15 @@ export const App: React.FC = () => {
     const samePage = pathname === window.location.pathname;
     setCurrentPath(pathname);
     setParam(routeParam);
-    if (window.location.pathname + window.location.search !== path) {
-      window.history.pushState({}, '', path);
+    // Public, indexable routes keep the language prefix in the address bar.
+    const isPublic =
+      pathname === '/' ||
+      pathname === '/privacy' ||
+      pathname === '/terms' ||
+      pathname.startsWith('/docs');
+    const target = isPublic ? withLocalePrefix(pathname, locale) + path.slice(pathname.length) : path;
+    if (window.location.pathname + window.location.search !== target) {
+      window.history.pushState({}, '', target);
       // Only the query string changed (e.g. /admin/docker?instance=…): the routed page stays
       // mounted, so let it re-read the URL exactly as it does on back/forward.
       if (samePage) window.dispatchEvent(new PopStateEvent('popstate'));
@@ -221,6 +228,8 @@ export const App: React.FC = () => {
       </RouteErrorBoundary>
     </AppShell>
   );
+
+  // Language-prefixed URLs (/id, /zh, /es, /hi) are stripped above and route like their bare path.
 
   // Public Landing Page
   if (currentPath === '/' || currentPath === '/home' || currentPath === '/landing') {

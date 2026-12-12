@@ -133,6 +133,9 @@ type ChatRequestInput struct {
 	Model      string `json:"model"`
 	APIKey     string `json:"api_key"`
 	ActionOnly bool   `json:"action_only"`
+	// Language is the UI locale (en, id, zh, es, hi). The assistant answers
+	// in that language; unknown values fall back to the user's own language.
+	Language string `json:"language"`
 }
 
 type ChatResponse struct {
@@ -292,7 +295,7 @@ func (s *AIAssistantUsecase) Chat(
 	var errorNotice string
 
 	if apiKey != "" {
-		reply, action, callErr := s.callOpenRouter(ctx, apiKey, activeModel, pCtx, history, input.Message)
+		reply, action, callErr := s.callOpenRouter(ctx, apiKey, activeModel, pCtx, history, input.Message, input.Language)
 		if callErr == nil && reply != "" {
 			assistantReply = reply
 			actionProposal = action
@@ -348,9 +351,10 @@ func (s *AIAssistantUsecase) callOpenRouter(
 	pCtx *AIPlatformContext,
 	history []models.AIAssistantMessage,
 	latestMessage string,
+	language string,
 ) (string, *models.AIAssistantActionProposal, error) {
 	// Build system prompt
-	systemPrompt := s.buildSystemPrompt(pCtx)
+	systemPrompt := s.buildSystemPrompt(pCtx, language)
 
 	var messages []openRouterMessage
 	messages = append(messages, openRouterMessage{
@@ -437,7 +441,26 @@ func (s *AIAssistantUsecase) callOpenRouter(
 	return cleanedText, action, nil
 }
 
-func (s *AIAssistantUsecase) buildSystemPrompt(pCtx *AIPlatformContext) string {
+// LanguageNames maps the UI locale to the language the agent must answer in.
+var LanguageNames = map[string]string{
+	"en": "English",
+	"id": "Indonesian (Bahasa Indonesia)",
+	"zh": "Simplified Chinese (简体中文)",
+	"es": "Spanish (Español)",
+	"hi": "Hindi (हिन्दी)",
+}
+
+// languageInstruction returns the output-language rule for the agent prompt.
+// Unknown or empty codes let the model follow the user's own language.
+func languageInstruction(code string) string {
+	name, ok := LanguageNames[strings.ToLower(strings.TrimSpace(code))]
+	if !ok {
+		return "OUTPUT LANGUAGE: Reply in the same language the user writes in. Keep code, shell commands, resource names, field names and JSON keys unchanged."
+	}
+	return fmt.Sprintf("OUTPUT LANGUAGE: Reply in %s. Keep code, shell commands, resource names, field names and JSON keys unchanged.", name)
+}
+
+func (s *AIAssistantUsecase) buildSystemPrompt(pCtx *AIPlatformContext, language string) string {
 	var tplSummary []string
 	for _, t := range pCtx.Templates {
 		tplSummary = append(tplSummary, fmt.Sprintf("- ID: %s | Name: %s (%s, user: %s)", t.ID, t.Name, t.Version, t.DefaultUsername))
@@ -546,7 +569,9 @@ CORE INSTRUCTIONS:
    - For Customer API & Authentication: Nevatal Cloud provides a public REST API with OpenAPI 3.1 specifications (/api/v1/openapi.json). Authentication supports JWT Bearer tokens or scoped API keys (nv_live_...) with SHA-256 secret hashing at rest. Supported scopes: 'instances:read/write', 'networks:read/write', 'firewalls:read/write', 'load_balancers:read/write', 'dns:read/write', 'webhooks:read/write'.
    - For Developer CLI: The official CLI binary is 'nevatal' (installed in /usr/local/bin/nevatal). It supports 'login', 'whoami', 'vm', 'network', 'firewall', 'lb', 'dns', 'webhook', 'job' with '--output table|json|yaml'.
    - For Networking & Load Balancing: Users and AI agents can manage VPC private networks, cloud firewalls, floating IPs, and managed HAProxy load balancers.
-   - Keep answers professional, friendly, and formatted in clean GitHub Markdown with code snippets.`,
+   - Keep answers professional, friendly, and formatted in clean GitHub Markdown with code snippets.
+
+%s`,
 		pCtx.User.DisplayName, pCtx.User.Email, pCtx.User.Role,
 		pCtx.QuotaUsage.UsedVCPUs, pCtx.QuotaUsage.MaxVCPUs, remainingVCPUs,
 		pCtx.QuotaUsage.UsedMemoryMB, pCtx.QuotaUsage.MaxMemoryMB, remainingMemoryMB,
@@ -556,6 +581,7 @@ CORE INSTRUCTIONS:
 		strings.Join(planSummary, "\n"),
 		strings.Join(keySummary, "\n"),
 		strings.Join(instSummary, "\n"),
+		languageInstruction(language),
 	)
 
 	return prompt

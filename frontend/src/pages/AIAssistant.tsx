@@ -29,6 +29,7 @@ import {
 import { apiRequest } from '../lib/api';
 import { planLinkPath } from '../lib/aiRoutes';
 import { MessageContent } from '../components/ai/MessageContent';
+import { useLocale } from '../i18n';
 import {
   AIAssistantMessage,
   AIAssistantActionProposal,
@@ -43,6 +44,7 @@ interface AIAssistantProps {
 }
 
 export const AIAssistant: React.FC<AIAssistantProps> = ({ onNavigate }) => {
+  const { locale } = useLocale();
   const [messages, setMessages] = useState<AIAssistantMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -149,6 +151,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({ onNavigate }) => {
           message: text,
           model: selectedModel,
           api_key: customApiKey || undefined,
+          language: locale,
         }),
       });
 

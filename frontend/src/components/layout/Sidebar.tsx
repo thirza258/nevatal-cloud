@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { SystemConfig, User } from '../../types';
+import { useLocale } from '../../i18n';
 import {
   getAdminNavGroups,
   getCustomerNavGroups,
@@ -43,6 +44,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   onSwitchDemoUser,
 }) => {
+  const { tNav } = useLocale();
   const isAdmin = user?.role === 'admin';
   const showAdminNav = isAdmin && workspaceMode === 'admin';
   const groups: NavGroup[] = showAdminNav
@@ -177,10 +179,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div key={group.id}>
               {!collapsed && (
                 <div className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--nc-text-muted)]">
-                  {group.label}
+                  {tNav(group.label)}
                 </div>
               )}
-              <nav className="space-y-0.5" aria-label={group.label}>
+              <nav className="space-y-0.5" aria-label={tNav(group.label)}>
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active = isNavItemActive(currentPath, item);
@@ -189,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       key={item.path}
                       type="button"
                       onClick={() => handleNav(item.path)}
-                      title={collapsed ? item.label : undefined}
+                      title={collapsed ? tNav(item.label) : undefined}
                       aria-current={active ? 'page' : undefined}
                       className={`w-full flex items-center ${
                         collapsed ? 'lg:justify-center px-2' : 'px-2.5'
@@ -206,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         aria-hidden="true"
                       />
                       <span className={`truncate ${collapsed ? 'lg:hidden' : ''}`}>
-                        {item.label}
+                        {tNav(item.label)}
                       </span>
                     </button>
                   );

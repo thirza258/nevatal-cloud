@@ -80,6 +80,10 @@ export const DocsPage: React.FC<DocsPageProps> = ({ onNavigate, initialArticleId
       }
       canonical.setAttribute('href', `https://cloud.nevatal.id/docs/${currentArticle.id}`);
 
+      // Docs are English-only: drop the landing page's localized alternates so
+      // /id/docs and friends do not advertise a translation that does not exist.
+      document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((el) => el.remove());
+
       // Update Open Graph tags
       const ogTitle = document.querySelector('meta[property="og:title"]');
       if (ogTitle) ogTitle.setAttribute('content', `${currentArticle.title} — Nevatal Cloud Docs`);

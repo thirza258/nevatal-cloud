@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSystemConfig } from '../context/SystemConfigContext';
+import { useLocale } from '../i18n';
+import { applyLandingSeo } from '../i18n/seo';
+import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { R640Chassis, type R640Variant } from '../components/landing/R640Chassis';
 import {
   Server,
@@ -35,6 +38,7 @@ interface LandingPageProps {
 export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const { user } = useAuth();
   const { config } = useSystemConfig();
+  const { copy, locale } = useLocale();
   const telemetry = config.telemetry;
   const [activeTab, setActiveTab] = useState<'compute' | 'game' | 'android' | 'ai'>('compute');
   const [copiedCurl, setCopiedCurl] = useState(false);
@@ -51,32 +55,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
     setOpenFaq(openFaq === idx ? null : idx);
   };
 
-  const faqs = [
-    {
-      q: 'Is Nevatal Cloud free to use?',
-      a: 'Yes! Nevatal Cloud is currently 100% free for all registered developers during our public community phase. You receive generous compute, memory, storage quotas, game servers, Waydroid Android containers, and S3 buckets without needing a credit card or billing profile.',
-    },
-    {
-      q: 'How does Nevatal Cloud compare to raw Proxmox VE?',
-      a: 'Proxmox VE is an enterprise hypervisor built for system administrators. Nevatal Cloud connects directly to Proxmox VE via REST API v2, wrapping it in a developer-friendly web control plane. It automates cloud-init OS provisioning, user quota governance, multi-tenant network isolation, S3 storage, game servers, and Waydroid Android containers without needing manual Linux CLI interventions.',
-    },
-    {
-      q: 'Can I upload custom ISOs and operating system images?',
-      a: 'Yes. Administrators can upload custom ISO images directly through the Administrator ISO Catalog (/admin/isos). Standard users can provision pre-baked, cloud-init automated images including Ubuntu 24.04 LTS, Debian 12, Alpine Linux 3.20, and WordPress 6.7 LEMP appliances.',
-    },
-    {
-      q: 'How are Minecraft and Terraria game servers kept persistent?',
-      a: 'Game servers run as dedicated, isolated containerized daemons with persistent world data mounted directly to high-speed NVMe ZFS storage pools. Automated snapshot routines preserve worlds before software upgrades, and you can download or restore world archives in 1-click.',
-    },
-    {
-      q: 'What is Waydroid and how does browser streaming work?',
-      a: 'Waydroid runs an unmodified Android OS (Android 11 or 13) inside containerized Linux namespaces (LXC) on the host server. Instead of slow CPU emulation, it shares the physical Xeon CPU directly. The display is encoded with hardware acceleration and streamed to your web browser with touch, mouse, and keyboard synchronization. Network ADB is also available on port 5555 for automated testing and APK installation.',
-    },
-    {
-      q: 'Is there an API and CLI for automated deployments?',
-      a: 'Yes. Every action in the web control plane is backed by the versioned REST API (/api/v1). You can authenticate using session JWT tokens to spin up instances, trigger reboots, monitor telemetry, and automate workflows in GitHub Actions or CI/CD pipelines. We also provide native Model Context Protocol (MCP) server integration for Claude Desktop and Cursor.',
-    },
-  ];
+  // Keep <title>, description, canonical, hreflang and Open Graph in sync.
+  useEffect(() => {
+    applyLandingSeo(locale, copy);
+  }, [locale, copy]);
+
+  const faqs = copy.faq.items;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col font-sans selection:bg-zinc-800 selection:text-white">
@@ -101,15 +85,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
           {/* Desktop Nav Links */}
           <nav className="hidden md:flex items-center gap-5 text-xs text-zinc-400">
-            <a href="#compute" className="hover:text-zinc-100 transition-colors">Compute</a>
-            <a href="#games" className="hover:text-zinc-100 transition-colors">Game Servers</a>
-            <a href="#android" className="hover:text-zinc-100 transition-colors">Android Cloud</a>
+            <a href="#compute" className="hover:text-zinc-100 transition-colors">{copy.nav.compute}</a>
+            <a href="#games" className="hover:text-zinc-100 transition-colors">{copy.nav.gameServers}</a>
+            <a href="#android" className="hover:text-zinc-100 transition-colors">{copy.nav.android}</a>
             <button
               onClick={() => onNavigate('/docs')}
               className="text-zinc-300 hover:text-white flex items-center gap-1 transition-colors"
             >
               <BookOpen className="w-3 h-3" />
-              <span>Docs</span>
+              <span>{copy.nav.docs}</span>
             </button>
           </nav>
         </div>
@@ -118,8 +102,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         <div className="flex items-center gap-3">
           <div className="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-md bg-emerald-950/40 border border-emerald-800/60 text-[11px] font-mono text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>100% Free · Dell R640 Cluster</span>
+            <span>{copy.nav.freeBadge}</span>
           </div>
+
+          <LanguageSwitcher />
 
           {user ? (
             <button
@@ -127,7 +113,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               className="flex items-center gap-1.5 text-xs font-medium px-3.5 py-1.5 rounded-md bg-white text-zinc-950 hover:bg-zinc-200 transition-colors"
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Console</span>
+              <span>{copy.nav.console}</span>
             </button>
           ) : (
             <div className="flex items-center gap-2">
@@ -135,13 +121,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate('/login')}
                 className="text-xs text-zinc-400 hover:text-white px-2.5 py-1.5 transition-colors"
               >
-                Sign In
+                {copy.nav.signIn}
               </button>
               <button
                 onClick={() => onNavigate('/register')}
                 className="text-xs font-medium px-3.5 py-1.5 rounded-md bg-white text-zinc-950 hover:bg-zinc-200 transition-colors"
               >
-                Get Started
+                {copy.nav.getStarted}
               </button>
             </div>
           )}
@@ -155,23 +141,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           {/* Hardware & Engine Eyebrow */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-950/40 border border-emerald-800/60 text-[11px] font-mono text-emerald-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-semibold text-emerald-300">100% FREE FOR NOW</span>
+            <span className="font-semibold text-emerald-300">{copy.hero.badgeFree}</span>
             <span className="text-emerald-700">·</span>
-            <span>NO CREDIT CARD REQUIRED</span>
+            <span>{copy.hero.badgeNoCard}</span>
             <span className="text-emerald-700">·</span>
-            <span>PROXMOX VE 8 · DELL R640</span>
+            <span>{copy.hero.badgeStack}</span>
           </div>
 
           {/* Main Headline */}
           <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white max-w-4xl mx-auto leading-[1.12]">
-            Cloud compute, game servers, and Android environments.
-            <span className="block text-zinc-400 font-normal">Bare-metal fast. 100% free.</span>
+            {copy.hero.headline1}
+            <span className="block text-zinc-400 font-normal">{copy.hero.headline2}</span>
           </h1>
 
           {/* Subtitle */}
           <p className="text-sm sm:text-base text-zinc-400 max-w-2xl mx-auto leading-relaxed">
-            Nevatal Cloud abstracts enterprise virtualization into a minimalist developer control plane.
-            Deploy Linux VPS instances, one-click Minecraft &amp; Terraria worlds, Waydroid Android containers, and autonomous AI agents in under 30 seconds—completely free.
+            {copy.hero.subtitle}
           </p>
 
           {/* CTAs */}
@@ -180,7 +165,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               onClick={() => onNavigate(user ? '/dashboard/instances/new' : '/register')}
               className="flex items-center gap-2 text-xs sm:text-sm font-medium px-5 py-2.5 rounded-md bg-white text-zinc-950 hover:bg-zinc-200 transition-colors shadow-sm"
             >
-              <span>Deploy a Server Now — Free</span>
+              <span>{copy.hero.ctaDeploy}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -188,12 +173,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               className="flex items-center gap-2 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-md bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white transition-colors"
             >
               <BookOpen className="w-4 h-4" />
-              <span>Explore Documentation</span>
+              <span>{copy.hero.ctaDocs}</span>
             </button>
           </div>
 
           <div className="text-xs text-zinc-400 font-mono">
-            All workloads are currently <span className="text-emerald-400 font-semibold">100% free</span> for developers. Zero billing or credit card setup.
+            {copy.hero.freeNotePrefix}{' '}
+            <span className="text-emerald-400 font-semibold">{copy.hero.freeHighlight}</span>{' '}
+            {copy.hero.freeNoteSuffix}
           </div>
 
           {/* Curl Command Pill */}
@@ -465,22 +452,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       <section className="py-10 px-4 sm:px-8 border-b border-zinc-850 bg-zinc-900/20">
         <div className="max-w-5xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 rounded-lg bg-zinc-900/40 border border-zinc-850">
-            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">Compute Node</div>
+            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">{copy.stats.nodeLabel}</div>
             <div className="text-sm sm:text-base font-semibold text-white">Dell PowerEdge R640</div>
             <div className="text-[11px] text-zinc-400 font-mono mt-0.5">{telemetry?.cpu_threads ? `${telemetry.cpu_threads} Threads · ${telemetry.cpu_model || 'Dual Intel Xeon Silver'}` : '40 Threads · Dual Intel Xeon Silver 4114'}</div>
           </div>
           <div className="p-4 rounded-lg bg-zinc-900/40 border border-zinc-850">
-            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">Provision Time</div>
-            <div className="text-sm sm:text-base font-semibold text-white">&lt; 30 Seconds</div>
-            <div className="text-[11px] text-zinc-400 font-mono mt-0.5">Cloud-Init to SSH Ready</div>
+            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">{copy.stats.provisionLabel}</div>
+            <div className="text-sm sm:text-base font-semibold text-white">{copy.stats.provisionValue}</div>
+            <div className="text-[11px] text-zinc-400 font-mono mt-0.5">{copy.stats.restartHint}</div>
           </div>
           <div className="p-4 rounded-lg bg-zinc-900/40 border border-zinc-850">
-            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">Storage Subsystem</div>
+            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">{copy.stats.storageLabel}</div>
             <div className="text-sm sm:text-base font-semibold text-white">{telemetry?.disk_total_tb ? `${telemetry.disk_total_tb} TB Multi-Tier Storage` : '2.5 TB Enterprise Storage'}</div>
             <div className="text-[11px] text-zinc-400 font-mono mt-0.5">ZFS Mirror, M.2 NVMe & HDD</div>
           </div>
           <div className="p-4 rounded-lg bg-zinc-900/40 border border-zinc-850">
-            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">Hypervisor Core</div>
+            <div className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mb-1">{copy.stats.hypervisorLabel}</div>
             <div className="text-sm sm:text-base font-semibold text-white">Proxmox VE 9.x</div>
             <div className="text-[11px] text-zinc-400 font-mono mt-0.5">REST API v2 Orchestration</div>
           </div>
@@ -492,10 +479,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         <div className="max-w-5xl mx-auto space-y-12">
           <div className="text-center space-y-2 max-w-xl mx-auto">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Engineered for developer productivity.
+              {copy.pillars.title}
             </h2>
             <p className="text-xs sm:text-sm text-zinc-400">
-              Six dedicated cloud pillars running on isolated, high-performance bare-metal hardware.
+              {copy.pillars.subtitle}
             </p>
           </div>
 
@@ -506,13 +493,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
                   <Server className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm font-semibold text-white">Bare-Metal Linux Compute</h3>
+                <h3 className="text-sm font-semibold text-white">{copy.pillars.items[0].title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Fast KVM virtual servers with automated cloud-init setup. Launch Ubuntu 24.04, Debian 12, Alpine, or WordPress LEMP with full root SSH and HTML5 noVNC console.
+                  {copy.pillars.items[0].desc}
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-zinc-850 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>Cloud-Init Templates</span>
+                <span>{copy.pillars.items[0].metaLabel}</span>
                 <span className="text-zinc-300">#9000 - #9003</span>
               </div>
             </div>
@@ -523,14 +510,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
                   <Gamepad2 className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm font-semibold text-white">Managed Game Servers</h3>
+                <h3 className="text-sm font-semibold text-white">{copy.pillars.items[1].title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Turnkey multiplayer servers for Minecraft Java (Paper, Purpur, Fabric, Forge) &amp; Bedrock, plus Terraria. Visual properties editor, automated backups, and live console.
+                  {copy.pillars.items[1].desc}
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-zinc-850 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>Minecraft &amp; Terraria</span>
-                <span className="text-zinc-300">&lt; 15ms Latency</span>
+                <span>{copy.pillars.items[1].metaLabel}</span>
+                <span className="text-zinc-300">{copy.pillars.items[1].metaValue}</span>
               </div>
             </div>
 
@@ -540,14 +527,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
                   <Smartphone className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm font-semibold text-white">Waydroid Android Cloud</h3>
+                <h3 className="text-sm font-semibold text-white">{copy.pillars.items[2].title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Containerized Android OS running directly on Linux without CPU emulation penalties. Stream interactive touch sessions in your browser and connect via network ADB.
+                  {copy.pillars.items[2].desc}
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-zinc-850 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>Waydroid LXC</span>
-                <span className="text-zinc-300">ADB Port 5555</span>
+                <span>{copy.pillars.items[2].metaLabel}</span>
+                <span className="text-zinc-300">{copy.pillars.items[2].metaValue}</span>
               </div>
             </div>
 
@@ -557,14 +544,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
                   <Sparkles className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm font-semibold text-white">AI Cloud Agent &amp; MCP</h3>
+                <h3 className="text-sm font-semibold text-white">{copy.pillars.items[3].title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Manage your cloud using natural language. Query instance telemetry, trigger rollbacks, and connect infrastructure directly to Claude Desktop &amp; Cursor via Model Context Protocol.
+                  {copy.pillars.items[3].desc}
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-zinc-850 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>OpenRouter &amp; MCP</span>
-                <span className="text-zinc-300">Claude / Cursor</span>
+                <span>{copy.pillars.items[3].metaLabel}</span>
+                <span className="text-zinc-300">{copy.pillars.items[3].metaValue}</span>
               </div>
             </div>
 
@@ -574,14 +561,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
                   <Workflow className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm font-semibold text-white">Git Deploy &amp; Automations</h3>
+                <h3 className="text-sm font-semibold text-white">{copy.pillars.items[4].title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Continuous deployment for Node.js, Python, and Go web apps straight from Git. Spin up dedicated n8n workflow engines with 400+ SaaS connectors and webhook triggers.
+                  {copy.pillars.items[4].desc}
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-zinc-850 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>Git Push &amp; n8n</span>
-                <span className="text-zinc-300">400+ Nodes</span>
+                <span>{copy.pillars.items[4].metaLabel}</span>
+                <span className="text-zinc-300">{copy.pillars.items[4].metaValue}</span>
               </div>
             </div>
 
@@ -591,14 +578,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <div className="w-8 h-8 rounded bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-200">
                   <Database className="w-4 h-4" />
                 </div>
-                <h3 className="text-sm font-semibold text-white">S3 Object Storage</h3>
+                <h3 className="text-sm font-semibold text-white">{copy.pillars.items[5].title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  High-throughput MinIO S3-compatible object buckets. Manage access keys, pre-signed upload URLs, and browse files via the built-in graphical file manager.
+                  {copy.pillars.items[5].desc}
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-zinc-850 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>MinIO S3 Compatible</span>
-                <span className="text-zinc-300">AWS SDK Ready</span>
+                <span>{copy.pillars.items[5].metaLabel}</span>
+                <span className="text-zinc-300">{copy.pillars.items[5].metaValue}</span>
               </div>
             </div>
           </div>
@@ -610,10 +597,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         <div className="max-w-3xl mx-auto space-y-8">
           <div className="text-center space-y-2">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Frequently Asked Questions
+              {copy.faq.title}
             </h2>
             <p className="text-xs sm:text-sm text-zinc-400">
-              Technical answers regarding architecture, networking, and platform operations.
+              {copy.faq.subtitle}
             </p>
           </div>
 
@@ -650,26 +637,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         <div className="max-w-3xl mx-auto space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/40 border border-emerald-800/60 text-[11px] font-mono text-emerald-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>COMMUNITY ACCESS · 100% FREE FOR NOW</span>
+            <span>{copy.cta.badge}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Ready to deploy your next workload?
+            {copy.cta.title}
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-lg mx-auto">
-            Experience bare-metal cloud performance backed by dedicated Dell PowerEdge R640 nodes. It is completely free for now—no payment or credit card required.
+            {copy.cta.desc}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               onClick={() => onNavigate(user ? '/dashboard' : '/register')}
               className="text-xs sm:text-sm font-medium px-5 py-2.5 rounded-md bg-white text-zinc-950 hover:bg-zinc-200 transition-colors"
             >
-              Get Started for Free
+              {copy.cta.primary}
             </button>
             <button
               onClick={() => onNavigate('/docs')}
               className="text-xs sm:text-sm font-medium px-4 py-2.5 rounded-md bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-white transition-colors"
             >
-              Read Docs
+              {copy.cta.secondary}
             </button>
           </div>
         </div>
@@ -684,30 +671,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
             <span className="font-semibold text-white">Nevatal Cloud</span>
             <span className="text-zinc-600">·</span>
-            <span>Self-hosted Proxmox VE Control Plane</span>
+            <span>{copy.footer.tagline}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 text-zinc-400 font-mono text-[11px]">
             <button onClick={() => onNavigate('/docs')} className="hover:text-white transition-colors">
-              Documentation
+              {copy.footer.docs}
             </button>
             <button onClick={() => onNavigate('/docs/rest-api')} className="hover:text-white transition-colors">
-              API Reference
+              {copy.footer.api}
             </button>
             <button onClick={() => onNavigate('/dashboard')} className="hover:text-white transition-colors">
-              Console
+              {copy.footer.console}
             </button>
             <button
               onClick={() => onNavigate ? onNavigate('/privacy') : (window.location.href = '/privacy')}
               className="hover:text-white transition-colors"
             >
-              Privacy Policy
+              {copy.footer.privacy}
             </button>
             <button
               onClick={() => onNavigate ? onNavigate('/terms') : (window.location.href = '/terms')}
               className="hover:text-white transition-colors"
             >
-              Terms of Service
+              {copy.footer.terms}
             </button>
             <a
               href="https://github.com/thirza258/nevatal-cloud"
@@ -722,8 +709,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="max-w-6xl mx-auto mt-6 pt-6 border-t border-zinc-900 flex flex-col sm:flex-row items-center justify-between text-[11px] text-zinc-400 gap-3">
-          <div>&copy; {new Date().getFullYear()} Nevatal Cloud. All rights reserved. · This project is under nevatal.id for educational purposes.</div>
-          <div className="font-mono">Node: Dell PowerEdge R640 · Hypervisor: Proxmox VE 9</div>
+          <div>&copy; {new Date().getFullYear()} Nevatal Cloud. {copy.footer.rights}</div>
+          <div className="font-mono">{copy.footer.node}</div>
         </div>
       </footer>
     </div>

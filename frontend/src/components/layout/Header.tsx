@@ -18,6 +18,8 @@ import { Button } from '../ui/Button';
 import { Breadcrumbs } from './Breadcrumbs';
 import { NotificationBell } from './NotificationBell';
 import { getAdminNavGroups, getCustomerNavGroups } from './navigation';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useLocale } from '../../i18n';
 
 interface HeaderProps {
   currentPath: string;
@@ -37,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
 }) => {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const { tNav } = useLocale();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -161,10 +164,10 @@ export const Header: React.FC<HeaderProps> = ({
                       className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 hover:bg-[var(--nc-bg-hover)] transition-colors cursor-pointer"
                     >
                       <span className="text-[13px] font-medium text-[var(--nc-text-primary)] truncate">
-                        {item.label}
+                        {tNav(item.label)}
                       </span>
                       <span className="text-[10px] font-mono uppercase text-[var(--nc-text-muted)] flex-shrink-0">
-                        {item.group}
+                        {tNav(item.group)}
                       </span>
                     </button>
                   ))}
@@ -177,6 +180,10 @@ export const Header: React.FC<HeaderProps> = ({
         <DemoBadge compactOnMobile />
 
         <NotificationBell onNavigate={onNavigate} />
+
+        <div className="hidden sm:block">
+          <LanguageSwitcher tone="muted" />
+        </div>
 
         {/* Theme Switcher */}
         <button

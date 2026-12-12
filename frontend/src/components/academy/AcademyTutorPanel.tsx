@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Bot, Send, Loader2, ShieldAlert, Sparkles, Terminal, BookOpen, Lightbulb, Wrench } from 'lucide-react';
 import { tutorChat } from '../../lib/academyApi';
+import { useLocale } from '../../i18n';
 import type { TutorResponse } from '../../types/academy';
 
 interface AcademyTutorPanelProps {
@@ -51,6 +52,7 @@ export const AcademyTutorPanel: React.FC<AcademyTutorPanelProps> = ({
   compact = false,
   initialQuestion,
 }) => {
+  const { locale } = useLocale();
   const [mode, setMode] = useState('general');
   const [question, setQuestion] = useState(initialQuestion ?? '');
   const [messages, setMessages] = useState<Message[]>([]);
@@ -76,6 +78,7 @@ export const AcademyTutorPanel: React.FC<AcademyTutorPanelProps> = ({
         lab_id: labId,
         session_id: sessionId,
         history,
+        language: locale,
       });
       setMessages((current) => [
         ...current,
